@@ -1,0 +1,183 @@
+﻿section;numero;nom;type_pdf;localite;lat;lon;sources
+public;1;Centre Hospitalier Préfectoral Hay Hassani – Hôpital El Hassani;Hôpital préfectoral;Hay Hassani (Oulfa);33.558481;-7.687301;OSM+GM
+public;2;Centre Hospitalier Préfectoral Aïn Chock – Hôpital Mohammed Sekkat;Hôpital préfectoral;Aïn Chock;33.546310;-7.588410;OSM+GM
+public;3;Centre Hospitalier Préfectoral Al Fida–Mers Sultan – Hôpital Med. Lt Mohamed Baouafi;Hôpital préfectoral;Al Fida;33.558172;-7.609674;OSM+GM
+public;4;Centre Hospitalier Préfectoral Ben M'Sick;Hôpital préfectoral;Ben M'Sick;33.552250;-7.578138;OSM+GM
+public;5;Centre Hospitalier Préfectoral Moulay Rachid–Sidi Othmane – Hôpital Sidi Othmane;Hôpital préfectoral;Sidi Othmane;33.557995;-7.573087;OSM+GM
+public;6;Centre Hospitalier Préfectoral Hay Mohammadi–Aïn Sebaâ – Hôpital Mohammed V;Hôpital préfectoral;Hay Mohammadi;33.589465;-7.551469;OSM+GM
+public;7;Centre Hospitalier Préfectoral Sidi Bernoussi (Km 13, ancienne route de Rabat);Hôpital préfectoral;Sidi Bernoussi;33.619770;-7.490836;GM
+public;8;Hôpital Al Mansour;Hôpital public (Sidi Bernoussi);Sidi Bernoussi;33.607608;-7.503354;OSM+GM
+public;9;Hôpital de proximité Sidi Moumen;Hôpital de proximité;Sidi Moumen;33.574299;-7.525006;GM
+public;10;Hôpital Régional Moulay Youssef;Hôpital régional;Casa-Anfa;33.602768;-7.632332;OSM+GM
+public;11;CHU Ibn Rochd – site central;CHU;Al Fida–Mers Sultan;33.577137;-7.621437;OSM+GM
+public;12;CHU Ibn Rochd – Hôpital du 20 Août 1953;CHU;Al Fida–Mers Sultan;33.574749;-7.619900;OSM+GM
+public;13;CHU Ibn Rochd – Hôpital d'enfants Abderrahim Harouchi;CHU;Al Fida–Mers Sultan;33.581751;-7.620171;GM
+public;14;CHU Ibn Rochd – Centre psychiatrique universitaire;CHU (psychiatrie);Al Fida–Mers Sultan;33.576412;-7.620160;GM
+public;15;Centre Hospitalier Préfectoral de Mohammedia – Hôpital Moulay Abdellah;Hôpital préfectoral;Mohammedia;33.697787;-7.385514;OSM+GM
+public;16;Hôpital psychiatrique de Mohammedia;Hôpital spécialisé (psychiatrie);Mohammedia;33.663817;-7.351643;GM
+public;17;Centre Hospitalier Provincial de Médiouna;Hôpital provincial;Médiouna;33.459781;-7.517841;GM
+public;18;Hôpital de Tit Mellil;Hôpital public;Tit Mellil;33.552656;-7.486798;GM
+public;19;Hôpital psychiatrique Arrazi – Tit Mellil;Hôpital spécialisé (psychiatrie);Tit Mellil;33.528972;-7.436498;GM
+public;20;Hôpital Prince Héritier Moulay El Hassan – Dar Bouazza;Hôpital public;Dar Bouazza;33.516281;-7.817729;GM
+public;21;Centre Hospitalier Provincial de Berrechid;Hôpital provincial;Berrechid;33.260199;-7.584161;OSM+GM
+public;22;Hôpital psychiatrique Ar-Razi de Berrechid;Hôpital spécialisé (psychiatrie);Berrechid;33.262651;-7.584104;GM
+public;23;Hôpital de Had Soualem;Hôpital public;Had Soualem;33.423083;-7.862574;GM
+public;24;Hôpital de Deroua;Hôpital public;Deroua;33.372644;-7.533781;GM
+public;25;Hôpital de Sidi Rahal Chatai;Hôpital public;Sidi Rahal Chatai;33.473952;-7.960351;OSM+GM
+public;26;Hôpital Sidi El Mekki;Hôpital public;Sidi El Mekki;33.212017;-7.712264;OSM
+public;27;Centre Hospitalier Provincial de Settat – Hôpital Hassan II;Hôpital provincial;Settat;32.993002;-7.612189;OSM+GM
+public;28;Hôpital de proximité de Ben Ahmed;Hôpital de proximité;Ben Ahmed;33.070163;-7.243159;OSM+GM
+public;29;Hôpital de pneumo-phtisiologie de Ben Ahmed;Hôpital spécialisé;Ben Ahmed;33.069228;-7.231941;GM
+public;30;Hôpital d'Oulad Abbou;Hôpital public;Oulad Abbou;33.116607;-7.938282;GM
+public;31;Centre Hospitalier Provincial Mohammed V d'El Jadida (nouveau site);Hôpital provincial;El Jadida;33.235888;-8.479240;OSM+GM
+public;32;Hôpital Mohammed V – ancien site (centre-ville);Hôpital public;El Jadida;33.250909;-8.509289;OSM+GM
+public;33;Hôpital de proximité d'Azemmour;Hôpital de proximité;Azemmour;33.283757;-8.353721;OSM+GM
+public;34;Hôpital de Sidi Smail;Hôpital public;Sidi Smail;32.824483;-8.508820;GM
+public;35;Centre Hospitalier Provincial de Sidi Bennour;Hôpital provincial;Sidi Bennour;32.652366;-8.413058;OSM+GM
+public;36;Hôpital de proximité de Zemamra;Hôpital de proximité;Zemamra;32.628505;-8.699160;GM
+public;37;Centre Hospitalier Provincial de Benslimane;Hôpital provincial;Benslimane;33.630554;-7.134490;OSM+GM
+public;38;Hôpital Skhar – Benslimane;Hôpital public;Benslimane;33.614076;-7.126432;OSM+GM
+public;39;Hôpital de Bouznika;Hôpital public;Bouznika;33.788510;-7.158993;GM
+prive;1;Hôpital Privé International de Casablanca (HPIC);Hôpital privé;Maârif;33.582184;-7.640378;OSM+GM
+prive;2;Anfa Prime Hospital;Hôpital privé;Anfa;33.581647;-7.659598;GM
+prive;3;Clinique Longchamps;Clinique;Anfa (Bd Ghandi);33.581727;-7.660598;OSM+GM
+prive;4;Clinique Ghandi;Clinique;Anfa (Bd Ghandi);33.579779;-7.656895;OSM+GM
+prive;5;Clinique Maarif;Clinique;Maârif;33.576024;-7.635413;GM
+prive;6;Clinique Racine;Clinique;Racine;33.586919;-7.636922;OSM+GM
+prive;7;Clinique Les Iris;Clinique;Racine;33.588263;-7.636532;OSM+GM
+prive;8;Clinique Al Massira;Clinique;Racine;33.590684;-7.638496;OSM+GM
+prive;9;Clinique Maghreb;Clinique;Bourgogne;33.584991;-7.642802;OSM+GM
+prive;10;Clinique Badr;Clinique;Bourgogne;33.594747;-7.640940;OSM+GM
+prive;11;Clinique Val d'Anfa;Clinique;Anfa;33.590029;-7.652858;OSM+GM
+prive;12;Clinique Andalouss;Clinique;Anfa (Bd Driss Slaoui);33.596796;-7.654591;OSM+GM
+prive;13;Clinique Cardiologique Casa-Anfa (Romandie);Clinique spécialisée (cardiologie);Anfa;33.584387;-7.650740;OSM+GM
+prive;14;Centre d'oncologie Al Kindy;Clinique spécialisée (oncologie);Anfa;33.584581;-7.650899;OSM+GM
+prive;15;Anfa Fertility Center (AFC);Clinique spécialisée (fertilité);Anfa;33.601816;-7.657078;GM
+prive;16;Clinique Socrate;Clinique;Maârif;33.578806;-7.647201;OSM
+prive;17;Clinique Zerktouni (orthopédie-traumatologie);Clinique spécialisée;Maârif;33.582045;-7.628196;GM
+prive;18;Clinique 9 Avril;Clinique;Maârif;33.581133;-7.631584;GM
+prive;19;Clinique Hamdani;Clinique;Maârif;33.573963;-7.630784;OSM+GM
+prive;20;Clinique Riviera multidisciplinaire;Clinique;Maârif (Bd Ghandi);33.567256;-7.639993;OSM+GM
+prive;21;Clinique ORL Beauséjour;Clinique spécialisée (ORL);Beauséjour;33.568633;-7.643491;OSM+GM
+prive;22;Clinique C.I.L;Clinique;CIL;33.569069;-7.660835;OSM+GM
+prive;23;Clinique Abbadi;Clinique spécialisée (cardiologie);CIL;33.569667;-7.661704;OSM+GM
+prive;24;Complexe Médical Anfa City;Clinique;Hay Hassani;33.569510;-7.664754;GM
+prive;25;Oceanic Clinic El Hana (Oncorad);Clinique spécialisée (oncologie);El Hana;33.575761;-7.672022;GM
+prive;26;Littoral Clinic Aïn Diab (Oncorad);Clinique spécialisée (oncologie);Aïn Diab;33.581047;-7.675024;OSM+GM
+prive;27;Guess Clinic;Clinique (chirurgie esthétique);Aïn Diab;33.580975;-7.675488;OSM+GM
+prive;28;Polyclinique Atlas;Clinique;Gauthier;33.590156;-7.628870;OSM+GM
+prive;29;Clinique Les Princes;Clinique;Gauthier;33.587898;-7.619603;OSM+GM
+prive;30;Clinique Rachidi;Clinique;Gauthier;33.593409;-7.628012;OSM+GM
+prive;31;Clinique Nour Al Amal (santé reproductive);Clinique spécialisée;Gauthier;33.590432;-7.631757;GM
+prive;32;Clinique Farabi (psychiatrie);Clinique spécialisée (psychiatrie);Gauthier;33.589095;-7.626632;GM
+prive;33;Clinique Mutualiste CNOPS – Bd Hassan Ier;Clinique mutualiste;Centre-ville;33.592708;-7.624776;OSM+GM
+prive;34;Clinique Zarhoun;Clinique;Centre-ville;33.585037;-7.614247;OSM
+prive;35;Clinique Des Jardins (santé mentale);Clinique spécialisée (psychiatrie);Centre-ville;33.584197;-7.615741;GM
+prive;36;Clinique La Source;Clinique;Mers Sultan;33.581834;-7.616281;GM
+prive;37;Clinique Les Fleurs;Clinique;Mers Sultan;33.581414;-7.621585;OSM+GM
+prive;38;Clinique du Palmier;Clinique;Palmier;33.581128;-7.626330;GM
+prive;39;Clinique Mers Sultan;Clinique;Mers Sultan;33.580615;-7.613581;OSM+GM
+prive;40;Clinique Achifaa;Clinique;Mers Sultan;33.575101;-7.617592;GM
+prive;41;Clinique Al Amine;Clinique;Derb Ghalef;33.570388;-7.620444;OSM+GM
+prive;42;Polyclinique CNSS Derb Ghalef;Polyclinique CNSS;Derb Ghalef;33.570854;-7.622692;OSM+GM
+prive;43;Clinique Internationale de Casablanca;Clinique;Bd d'Anoual;33.569398;-7.618313;OSM+GM
+prive;44;Clinique L'Hermitage;Clinique;Bd d'Anoual;33.569303;-7.613806;OSM+GM
+prive;45;Clinique Rajaa;Clinique spécialisée;Abdelmoumen;33.566157;-7.622370;GM
+prive;46;Clinique Abdelmoumen;Clinique;Abdelmoumen;33.565115;-7.627477;OSM+GM
+prive;47;Clinique Ryad Abdelmoumen;Clinique spécialisée;Abdelmoumen;33.565049;-7.626406;GM
+prive;48;Ryad Oncologia Clinic;Clinique spécialisée (oncologie);Abdelmoumen;33.568478;-7.624046;GM
+prive;49;Polyclinique CNSS Ziraoui;Polyclinique CNSS;Bd Ziraoui;33.594658;-7.635911;OSM+GM
+prive;50;Clinique A. Ziraoui;Clinique;Bd Ziraoui;33.594020;-7.635364;GM
+prive;51;Clinique France Ville;Clinique;Oasis;33.564034;-7.630949;GM
+prive;52;Clinique Al Amane multidisciplinaire;Clinique;Oasis;33.565354;-7.631080;GM
+prive;53;Clinique Fertilité Inaya;Clinique spécialisée (fertilité);Oasis;33.563700;-7.631653;GM
+prive;54;Clinique Cardiologique Oasis;Clinique spécialisée (cardiologie);Oasis;33.562518;-7.630207;OSM+GM
+prive;55;Al Hayat Oasis Clinic;Clinique;Oasis;33.563208;-7.635560;GM
+prive;56;Ophtalmo Clinique de Casablanca;Clinique spécialisée (ophtalmologie);Oasis;33.563565;-7.635274;OSM+GM
+prive;57;Clinique Les Papillons;Clinique;Oasis;33.560807;-7.638144;GM
+prive;58;Clinique de la Vision;Clinique spécialisée (ophtalmologie);Oasis;33.560043;-7.630032;GM
+prive;59;Clinique Villa des Lilas;Clinique spécialisée (psychiatrie);Anfa / Oasis;33.560420;-7.652031;GM
+prive;60;Clinique Atfal (Akdital);Clinique pédiatrique;Oasis;33.558635;-7.637595;OSM+GM
+prive;61;Clinique Jerrada Oasis;Clinique;Oasis;33.556515;-7.632708;OSM+GM
+prive;62;Clinique Al Oumouma;Clinique;Oasis;33.559756;-7.625619;GM
+prive;63;Clinique Taha;Clinique;Oasis;33.555907;-7.625739;OSM+GM
+prive;64;Neuro Clinique de Casablanca;Clinique spécialisée (neurologie);Oasis;33.557599;-7.623786;GM
+prive;65;Clinique Européenne de Casablanca (Euroclinic);Clinique;Route d'El Jadida;33.553578;-7.644510;GM
+prive;66;Clinique Nour d'Ophtalmologie;Clinique spécialisée (ophtalmologie);Route d'El Jadida;33.553047;-7.643842;GM
+prive;67;Clinique Hadika (Le Parc);Clinique;Bd Modibo Keita;33.563650;-7.614842;OSM+GM
+prive;68;Clinique Dar Salam;Clinique;Bd Modibo Keita;33.562212;-7.618380;OSM+GM
+prive;69;Clinique Da Vinci;Clinique;Bd Modibo Keita;33.561718;-7.617390;GM
+prive;70;Avicenne – Clinique des Spécialistes;Clinique;Al Fida;33.554369;-7.610919;OSM+GM
+prive;71;Union Clinique;Clinique;Al Fida;33.550234;-7.615603;GM
+prive;72;Clinique Pédiatrique Ajial;Clinique pédiatrique;Bd Panoramique;33.552046;-7.608860;OSM+GM
+prive;73;Clinique Panoramique;Clinique;Bd Panoramique;33.554493;-7.601773;GM
+prive;74;Clinique Les Crêtes;Clinique;Bd Panoramique;33.549368;-7.624085;OSM+GM
+prive;75;Clinique Al Madina;Clinique;Bd Panoramique;33.549509;-7.624789;GM
+prive;76;Clinique Taddart;Clinique;Bd Panoramique;33.549770;-7.621961;GM
+prive;77;Clinique multidisciplinaire Jnane Taddart;Clinique;Californie;33.545581;-7.621043;GM
+prive;78;Clinique Californie;Clinique spécialisée (cardiologie);Californie;33.546653;-7.630803;OSM+GM
+prive;79;Clinique Elage;Clinique spécialisée;Californie;33.546005;-7.631963;GM
+prive;80;Clinique Mekka;Clinique;Californie;33.542533;-7.630600;GM
+prive;81;Clinique Aïn Chock;Clinique;Aïn Chock (Av. 2 Mars);33.549101;-7.602440;OSM+GM
+prive;82;Polyclinique Inara;Clinique;Aïn Chock;33.540247;-7.597928;OSM+GM
+prive;83;Clinique Adam Bahia;Clinique;Sbata;33.539214;-7.579131;GM
+prive;84;Clinique Bismillah;Clinique;Sbata;33.538405;-7.578134;GM
+prive;85;Clinique Panorama Sidi Maârouf (Akdital);Clinique;Sidi Maârouf;33.526004;-7.649726;GM
+prive;86;Clinique Lina;Clinique;Sidi Maârouf;33.519889;-7.651631;OSM+GM
+prive;87;Clinique City Sidi Maârouf;Clinique;Sidi Maârouf;33.499428;-7.658503;GM
+prive;88;Hôpital Universitaire International Cheikh Khalifa;Hôpital privé (fondation, à but non lucratif);Hay Hassani;33.552714;-7.668117;OSM+GM
+prive;89;Polyclinique CNSS Hay Hassani (Mère & Enfant);Polyclinique CNSS;Hay Hassani;33.567142;-7.668287;OSM+GM
+prive;90;Clinique El Oulfa;Clinique;Oulfa;33.556398;-7.682045;GM
+prive;91;Atlantic Clinic Casablanca;Clinique;Bd Bahmad (Belvédère);33.591345;-7.590263;OSM+GM
+prive;92;Aïn Borja Clinic (Akdital);Clinique;Aïn Borja;33.585169;-7.596615;OSM+GM
+prive;93;Clinique El Firdaws;Clinique;Derb Sultan;33.571610;-7.595884;GM
+prive;94;Clinique Sidi Othmane;Clinique;Sidi Othmane;33.559877;-7.561611;OSM+GM
+prive;95;Clinique 10 Mars;Clinique;Sidi Othmane;33.551847;-7.550605;GM
+prive;96;Clinique Al Amal;Clinique;Bd des Forces Auxiliaires;33.572573;-7.553167;OSM+GM
+prive;97;Clinique Al Hassan;Clinique;Moulay Rachid;33.571004;-7.541614;GM
+prive;98;Clinique Bournazel;Clinique;Bournazel;33.576139;-7.548596;OSM+GM
+prive;99;Clinique Al Mouahidine;Clinique;Hay Mohammadi;33.587647;-7.545997;OSM+GM
+prive;100;Polyclinique des Anges (Al Malaika);Clinique;Sidi Moumen;33.574865;-7.522489;GM
+prive;101;Clinique Mohamed Belafrej;Clinique;Sidi Moumen;33.588720;-7.525912;GM
+prive;102;Clinique Adoha;Clinique;Sidi Moumen;33.597118;-7.521505;OSM+GM
+prive;103;Clinique Adoha Salma;Clinique;Sidi Moumen;33.603503;-7.514876;GM
+prive;104;Clinique Firdaous Bernoussi;Clinique;Sidi Bernoussi;33.605028;-7.519436;OSM+GM
+prive;105;Polyclinique CNSS Sidi Bernoussi;Polyclinique CNSS;Sidi Bernoussi;33.610791;-7.500868;OSM+GM
+prive;106;Clinique Aïn Sebaâ;Clinique;Aïn Sebaâ;33.611543;-7.543073;OSM+GM
+prive;107;Hôpital Privé de Casablanca Aïn Sebaâ (Akdital);Hôpital privé;Aïn Sebaâ;33.612627;-7.530263;OSM+GM
+prive;108;Hôpital Général de Casablanca (HGC);Hôpital privé;Ahl Loghlam;33.599269;-7.483465;OSM+GM
+prive;109;Clinique Internationale de Mohammedia (Akdital);Clinique;Mohammedia;33.709363;-7.348222;GM
+prive;110;Clinique Les Mimosas;Clinique;Mohammedia;33.712502;-7.349789;GM
+prive;111;Clinique Or Blanc;Hôpital privé;Mohammedia;33.698330;-7.385612;GM
+prive;112;Clinique Les Oliviers – Fedala;Hôpital privé;Mohammedia;33.694856;-7.391241;OSM+GM
+prive;113;Clinique Anfa Mohammedia;Clinique;Mohammedia;33.694949;-7.379802;OSM+GM
+prive;114;Polyclinique CNSS Mohammedia;Polyclinique CNSS;Mohammedia;33.701428;-7.397747;OSM+GM
+prive;115;Clinique Al Bassar (ophtalmologie);Clinique spécialisée (ophtalmologie);Mohammedia;33.703584;-7.372750;GM
+prive;116;Saudi German Hospital Zenata;Hôpital privé;Aïn Harrouda (Zenata);33.629218;-7.465321;GM
+prive;117;Hôpital Universitaire International Mohammed VI;Hôpital privé (fondation, à but non lucratif);Bouskoura;33.468921;-7.642773;GM
+prive;118;Clinique Akdital Bouskoura (Golf City);Clinique;Bouskoura;33.463115;-7.605669;GM
+prive;119;Clinique Ville Verte (Green Town);Clinique;Bouskoura;33.494328;-7.596245;OSM+GM
+prive;120;Clinique Lmadina Lkhadra;Clinique;Bouskoura;33.449754;-7.633113;GM
+prive;121;Forest Clinic (santé mentale);Clinique spécialisée (psychiatrie);Bouskoura;33.486640;-7.625049;GM
+prive;122;Centre universitaire de santé mentale L'Eucalyptus;Clinique spécialisée (psychiatrie);Bouskoura;33.481221;-7.622938;GM
+prive;123;Clinique Al Hakim;Clinique;Berrechid;33.271388;-7.584125;GM
+prive;124;Clinique Chifa;Clinique;Berrechid;33.256805;-7.581470;GM
+prive;125;Clinique Chaouia;Clinique;Berrechid;33.267558;-7.588869;GM
+prive;126;Clinique Ibn Zohr;Clinique;Berrechid;33.276630;-7.589027;GM
+prive;127;Clinique Oncorad Deroua;Clinique spécialisée (oncologie);Deroua;33.393523;-7.532251;GM
+prive;128;Clinique Internationale de Settat (CIM Santé);Clinique;Settat;33.006667;-7.614603;GM
+prive;129;Clinique Azur Settat;Clinique;Settat;32.994583;-7.617041;OSM+GM
+prive;130;Clinique Al Fourate;Clinique;Settat;33.012438;-7.629569;OSM+GM
+prive;131;Polyclinique CNSS Settat;Polyclinique CNSS;Settat;33.007572;-7.617054;OSM+GM
+prive;132;Hôpital Privé El Jadida (Akdital) – avec le Centre International d'Oncologie;Hôpital privé;El Jadida;33.232011;-8.521948;GM
+prive;133;Clinique Doukkala;Clinique;El Jadida;33.249154;-8.507802;OSM+GM
+prive;134;Clinique El Jadida (Sekkat);Clinique;El Jadida;33.251110;-8.511045;GM
+prive;135;Clinique Ibn Badis;Clinique;El Jadida;33.239138;-8.508105;OSM+GM
+prive;136;Clinique Les Palmiers;Clinique;El Jadida;33.243799;-8.492900;OSM+GM
+prive;137;Clinique Mazagan;Hôpital privé;El Jadida;33.236844;-8.530778;OSM+GM
+prive;138;Clinique Oum Rabii;Clinique;El Jadida;33.243650;-8.501608;GM
+prive;139;Clinique Mesbahi;Clinique;El Jadida;33.239669;-8.481219;GM
+prive;140;Azur Santé El Jadida;Clinique;El Jadida;33.227857;-8.525480;GM
+prive;141;Polyclinique CNSS El Jadida;Polyclinique CNSS;El Jadida;33.246488;-8.519376;OSM+GM
+prive;142;Clinique Sidi Bennour;Clinique;Sidi Bennour;32.655634;-8.415100;GM
+prive;143;Hôpital Universitaire International Cheikh Zayed de Bouznika;Hôpital privé (fondation, à but non lucratif);Bouznika;33.808351;-7.172452;GM
