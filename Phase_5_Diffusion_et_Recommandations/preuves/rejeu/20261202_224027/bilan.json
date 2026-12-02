@@ -1,0 +1,187 @@
+{
+  "run_id": "20261202_224027",
+  "base": "acces_soins_rejeu",
+  "commit": "1b5be9c",
+  "fichiers_modifies_au_lancement": 51,
+  "python": "3.11.17",
+  "systeme": "Windows-10-10.0.26300-SP0",
+  "duree_totale_s": 2559,
+  "echec": null,
+  "etapes": [
+    {
+      "id": "p1_controle",
+      "phase": "Phase 1",
+      "libelle": "Contrôle de la collecte (CRS, emprise, volumes)",
+      "code": 0,
+      "secondes": 94
+    },
+    {
+      "id": "p2_nettoyage",
+      "phase": "Phase 2",
+      "libelle": "Nettoyage : géométries, doublons, communes, routes, H3",
+      "code": 0,
+      "secondes": 132
+    },
+    {
+      "id": "p2_geocodage",
+      "phase": "Phase 2",
+      "libelle": "Géocodage des centres du Ministère (cache Nominatim)",
+      "code": 0,
+      "secondes": 11
+    },
+    {
+      "id": "p2_pdf",
+      "phase": "Phase 2",
+      "libelle": "Extraction des tableaux des deux PDF",
+      "code": 0,
+      "secondes": 29
+    },
+    {
+      "id": "p2_import_v1",
+      "phase": "Phase 2",
+      "libelle": "Import PostGIS de la base v1 (sans PDF, pour la comparaison)",
+      "code": 0,
+      "secondes": 635
+    },
+    {
+      "id": "p2_import_v2",
+      "phase": "Phase 2",
+      "libelle": "Import PostGIS de la base v2 (avec PDF) et sauvegarde",
+      "code": 0,
+      "secondes": 39
+    },
+    {
+      "id": "p3_v1_00",
+      "phase": "Phase 3",
+      "libelle": "réseau piéton complet (base v1)",
+      "code": 0,
+      "secondes": 36
+    },
+    {
+      "id": "p3_v1_01",
+      "phase": "Phase 3",
+      "libelle": "temps d'accès (Dijkstra multi-sources) (base v1)",
+      "code": 0,
+      "secondes": 37
+    },
+    {
+      "id": "p3_v1_02",
+      "phase": "Phase 3",
+      "libelle": "contraintes de localisation (base v1)",
+      "code": 0,
+      "secondes": 34
+    },
+    {
+      "id": "p3_v1_03",
+      "phase": "Phase 3",
+      "libelle": "variables explicatives (21) (base v1)",
+      "code": 0,
+      "secondes": 61
+    },
+    {
+      "id": "p3_v1_04",
+      "phase": "Phase 3",
+      "libelle": "modèles Geo-AI, validation spatiale (base v1)",
+      "code": 0,
+      "secondes": 465
+    },
+    {
+      "id": "p3_v2_00",
+      "phase": "Phase 3",
+      "libelle": "réseau piéton complet (base v2)",
+      "code": 0,
+      "secondes": 120
+    },
+    {
+      "id": "p3_v2_01",
+      "phase": "Phase 3",
+      "libelle": "temps d'accès (Dijkstra multi-sources) (base v2)",
+      "code": 0,
+      "secondes": 56
+    },
+    {
+      "id": "p3_v2_02",
+      "phase": "Phase 3",
+      "libelle": "contraintes de localisation (base v2)",
+      "code": 0,
+      "secondes": 50
+    },
+    {
+      "id": "p3_v2_03",
+      "phase": "Phase 3",
+      "libelle": "variables explicatives (21) (base v2)",
+      "code": 0,
+      "secondes": 74
+    },
+    {
+      "id": "p3_v2_04",
+      "phase": "Phase 3",
+      "libelle": "modèles Geo-AI, validation spatiale (base v2)",
+      "code": 0,
+      "secondes": 604
+    },
+    {
+      "id": "p3_v2_05",
+      "phase": "Phase 3",
+      "libelle": "zones, communes et foyers mal desservis (base v2)",
+      "code": 0,
+      "secondes": 23
+    },
+    {
+      "id": "p4_comparaison",
+      "phase": "Phase 4",
+      "libelle": "Contrôle qualité v1 / v2 et comparaison",
+      "code": 0,
+      "secondes": 42
+    },
+    {
+      "id": "p5_sql",
+      "phase": "Phase 5",
+      "libelle": "Vues généralisées, jointures, recommandations (SQL 01 à 03)",
+      "code": 0,
+      "secondes": 2
+    },
+    {
+      "id": "p5_lecteur",
+      "phase": "Phase 5",
+      "libelle": "Compte en lecture seule pour le service",
+      "code": 0,
+      "secondes": 1
+    },
+    {
+      "id": "p5_note",
+      "phase": "Phase 5",
+      "libelle": "Note de recommandations",
+      "code": 0,
+      "secondes": 1
+    },
+    {
+      "id": "p5_export",
+      "phase": "Phase 5",
+      "libelle": "Export GeoJSON de repli pour la webmap",
+      "code": 0,
+      "secondes": 2
+    },
+    {
+      "id": "p5_service",
+      "phase": "Phase 5",
+      "libelle": "Service de diffusion",
+      "code": 0,
+      "secondes": 7,
+      "detail": "8 couches publiées, 153 communes, http://localhost:9001/collections"
+    }
+  ],
+  "service": "8 couches publiées, 153 communes, http://localhost:9001/collections",
+  "chiffres_cles": "IDENTIQUES à la référence, modèle retenu compris ; écart toléré (< 0.01) sur : gradient_boosting (non retenu) F1 macro 0.729 -> 0.733, ROC-AUC 0.812 -> 0.813",
+  "entrees": {
+    "Phase_1_Acquisition_et_Collecte/donnees_brutes/msps/essp_casablanca_settat_2022.xlsx": "579e71fd0f7f",
+    "Phase_1_Acquisition_et_Collecte/donnees_brutes/sante_pdf/niveau1.pdf": "ac80b1b037b5",
+    "Phase_1_Acquisition_et_Collecte/donnees_brutes/sante_pdf/niveau2.pdf": "6020b1fab2e2",
+    "Phase_1_Acquisition_et_Collecte/donnees_brutes/hcp/tableaux_bruts_region.csv": "5d2c0c86d436",
+    "Phase_1_Acquisition_et_Collecte/donnees_brutes/limites/limites_casablanca_settat.gpkg": "c4a870a1285a",
+    "Phase_1_Acquisition_et_Collecte/donnees_brutes/osm_sante/etablissements_sante.gpkg": "87d022bfbce9",
+    "Phase_1_Acquisition_et_Collecte/donnees_brutes/worldpop/worldpop_2020_casablanca_settat_26191.tif": "e4e29b2eda9c",
+    "Phase_1_Acquisition_et_Collecte/donnees_brutes/osm_routes/morocco-latest-free.shp.zip": "59db5efe314a"
+  },
+  "chiffres_cles_conforme": true
+}

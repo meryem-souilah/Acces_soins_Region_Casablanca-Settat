@@ -23,6 +23,10 @@ cache/
 **/presentation/
 sauvegarde_sources/
 
+# Phase 4 : modèle réentraîné et journal d'exécution de la v2 (régénérables)
+Phase_4_Controle_Qualite/preuves/v2/phase3/*.joblib
+Phase_4_Controle_Qualite/preuves/v2/*.log
+
 # Python / Jupyter / OS
 __pycache__/
 *.pyc
@@ -30,3 +34,6 @@ __pycache__/
 *.part
 desktop.ini
 .env
+
+# Phase 5 : journaux détaillés des rejeux (le bilan.md / bilan.json de chaque rejeu reste versionné)
+Phase_5_Diffusion_et_Recommandations/preuves/rejeu/*/*.log

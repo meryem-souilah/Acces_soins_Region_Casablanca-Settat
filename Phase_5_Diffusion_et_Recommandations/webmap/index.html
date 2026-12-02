@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f2ee">
+  <title>Accès aux soins Casablanca-Settat</title>
+  <script>
+    /* Thème choisi avant le premier affichage (pas de flash) : choix mémorisé, sinon réglage du système. */
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme-webmap"); } catch (e) {}
+      var q = new URLSearchParams(location.search).get("theme");
+      if (q === "clair" || q === "sombre") t = q;
+      if (t !== "clair" && t !== "sombre") t = (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? "sombre" : "clair";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css">
+  <style>
+    :root { --haut-barre: 58px; --largeur-panneau: 404px; --rayon: 14px;
+            --police: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+            --police-titre: "Plus Jakarta Sans", "Inter", system-ui, sans-serif; }
+    :root[data-theme="clair"] {
+      color-scheme: light;
+      --bg: #f4f2ee; --surface: #ffffff; --surface-2: #f8f7f4; --texte: #1f2430; --discret: #5f6675;
+      --trait: #e4e1da; --trait-fort: #cfcac0;
+      --accent: #0e7c66; --accent-texte: #ffffff; --accent-doux: rgba(14, 124, 102, .10);
+      --alerte: #c0392b; --ambre: #a16207;
+      --ombre: 0 1px 2px rgba(20, 24, 34, .06), 0 10px 28px rgba(20, 24, 34, .10);
+      --filtre-icone: none; --survol: rgba(31, 36, 48, .05);
+    }
+    :root[data-theme="sombre"] {
+      color-scheme: dark;
+      --bg: #030304; --surface: #0f1113; --surface-2: #131517; --texte: #ececec; --discret: #9aa0a6;
+      --trait: rgba(255, 255, 255, .10); --trait-fort: rgba(255, 255, 255, .22);
+      --accent: #d1fe17; --accent-texte: #0b0c0e; --accent-doux: rgba(209, 254, 23, .10);
+      --alerte: #ff6b95; --ambre: #facc15;
+      --ombre: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 30px rgba(0, 0, 0, .55);
+      --filtre-icone: invert(1); --survol: rgba(255, 255, 255, .06);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; margin: 0; }
+    body { font: 14px/1.5 var(--police); color: var(--texte); background: var(--bg); display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; overflow: hidden; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    svg.ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* ───────────── Barre d'outils ───────────── */
+    .barre { height: var(--haut-barre); flex: none; display: flex; align-items: center; gap: 12px; padding: 0 14px; background: var(--surface); border-bottom: 1px solid var(--trait); position: relative; z-index: 30; }
+    .marque { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo { width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: var(--accent-texte); display: grid; place-items: center; flex: none; }
+    .logo svg { width: 20px; height: 20px; stroke-width: 2.4; }
+    .marque .noms { line-height: 1.15; min-width: 0; }
+    .marque strong { display: block; font: 700 15px var(--police-titre); letter-spacing: -.01em; white-space: nowrap; }
+    .marque small { color: var(--discret); font-size: 12px; white-space: nowrap; }
+    .recherche { position: relative; flex: 1; max-width: 440px; margin-left: 8px; }
+    .recherche svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--discret); pointer-events: none; }
+    .recherche input { width: 100%; height: 38px; padding: 0 14px 0 38px; border: 1px solid var(--trait); border-radius: 999px; background: var(--surface-2); color: var(--texte); font: inherit; }
+    .recherche input::placeholder { color: var(--discret); }
+    .recherche input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-doux); background: var(--surface); }
+    .suggestions { position: absolute; top: 44px; left: 0; right: 0; background: var(--surface); border: 1px solid var(--trait-fort); border-radius: 12px; box-shadow: var(--ombre); padding: 6px; margin: 0; list-style: none; display: none; max-height: 320px; overflow-y: auto; }
+    .suggestions li { padding: 8px 10px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; }
+    .suggestions li small { color: var(--discret); }
+    .suggestions li[aria-selected="true"], .suggestions li:hover { background: var(--accent-doux); }
+    .suggestions .vide { color: var(--discret); cursor: default; }
+    .suggestions .vide:hover { background: none; }
+    .espace { flex: 1; }
+    .kpi { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--trait); border-radius: 999px; background: var(--surface-2); font-size: 13px; white-space: nowrap; }
+    .kpi:hover { background: var(--survol); }
+    .kpi .point { width: 9px; height: 9px; border-radius: 50%; background: var(--alerte); }
+    .kpi strong { font-family: var(--police-titre); }
+    .actions { display: flex; gap: 4px; }
+    .bi { width: 38px; height: 38px; border-radius: 10px; border: 1px solid transparent; background: transparent; display: grid; place-items: center; color: var(--texte); }
+    .bi:hover { background: var(--survol); border-color: var(--trait); }
+    .bi[aria-pressed="true"] { background: var(--accent-doux); color: var(--accent); }
+    :root[data-theme="clair"] .icone-soleil { display: none; }
+    :root[data-theme="sombre"] .icone-lune { display: none; }
+    .sep { width: 1px; height: 24px; background: var(--trait); margin: 0 4px; align-self: center; }
+
+    /* ───────────── Mise en page ───────────── */
+    .app { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--largeur-panneau) 1fr; transition: grid-template-columns .25s ease; position: relative; }
+    .app.ferme { grid-template-columns: 0 1fr; }
+    .panneau { background: var(--surface); border-right: 1px solid var(--trait); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+    .app.ferme .panneau { visibility: hidden; border-right: 0; }
+    .zone-carte { position: relative; min-width: 0; }
+    #carte { position: absolute; inset: 0; background: var(--bg); }
+
+    /* ───────────── Panneau : onglets ───────────── */
+    .onglets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 10px 12px 0; border-bottom: 1px solid var(--trait); flex: none; }
+    .onglets button { border: 0; background: transparent; padding: 9px 6px 11px; font-weight: 600; font-size: 13px; color: var(--discret); border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; }
+    .onglets button:hover { color: var(--texte); background: var(--survol); }
+    .onglets button[aria-selected="true"] { color: var(--texte); border-bottom-color: var(--accent); }
+    .contenu { flex: 1; overflow-y: auto; padding: 16px 16px 28px; scrollbar-width: thin; }
+    .volet[hidden] { display: none; }
+    .volet h2 { font: 700 17px var(--police-titre); letter-spacing: -.01em; margin: 0 0 4px; }
+    .volet h3 { font: 700 11px var(--police); text-transform: uppercase; letter-spacing: .09em; color: var(--discret); margin: 22px 0 10px; }
+    .intro { color: var(--discret); font-size: 13px; margin: 0 0 12px; }
+    #erreur { display: none; background: color-mix(in srgb, var(--alerte) 12%, transparent); color: var(--alerte); border: 1px solid color-mix(in srgb, var(--alerte) 40%, transparent); padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; font-size: 13px; }
+    #info { display: none; background: color-mix(in srgb, var(--ambre) 12%, transparent); color: var(--ambre); border: 1px solid color-mix(in srgb, var(--ambre) 40%, transparent); padding: 8px 12px; border-radius: 12px; margin-bottom: 12px; font-size: 13px; }
+
+    /* ───────────── En bref ───────────── */
+    .hero { background: linear-gradient(160deg, var(--accent-doux), transparent 70%), var(--surface-2); border: 1px solid var(--trait); border-radius: var(--rayon); padding: 18px; }
+    .hero .grand { font: 800 46px/1 var(--police-titre); letter-spacing: -.03em; }
+    .hero .grand span { font-size: 24px; margin-left: 2px; color: var(--discret); }
+    .hero p { margin: 8px 0 0; }
+    .hero .detail { color: var(--discret); font-size: 13px; }
+    .pucesmini { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .pucesmini div { background: var(--surface); border: 1px solid var(--trait); border-radius: 999px; padding: 3px 11px; font-size: 12px; color: var(--discret); }
+    .pucesmini b { color: var(--texte); font-weight: 600; }
+    .prov { display: grid; grid-template-columns: 96px 1fr 50px; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; margin: 0 -8px; border: 0; background: transparent; border-radius: 10px; text-align: left; }
+    .prov:hover { background: var(--survol); }
+    .prov[aria-pressed="true"] { background: var(--accent-doux); }
+    .prov .nom { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .prov .piste { height: 10px; background: var(--surface-2); border: 1px solid var(--trait); border-radius: 999px; overflow: hidden; }
+    .prov .piste i { display: block; height: 100%; border-radius: 999px; }
+    .prov .val { font: 600 13px var(--police); text-align: right; font-variant-numeric: tabular-nums; }
+    .note-humaine { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--trait); font-size: 13px; }
+    .note-humaine b { color: var(--texte); }
+
+    /* ───────────── Recommandations ───────────── */
+    .reco { display: block; width: 100%; text-align: left; background: var(--surface-2); border: 1px solid var(--trait); border-radius: var(--rayon); padding: 13px 14px; margin-bottom: 10px; transition: border-color .15s, background .15s, box-shadow .15s; }
+    .reco:hover { border-color: var(--trait-fort); box-shadow: var(--ombre); }
+    .reco[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-doux); }
+    .reco .tete { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--discret); }
+    .puce { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font: 700 11px var(--police); letter-spacing: .03em; }
+    .puce.haute { background: var(--alerte); color: #fff; }
+    .puce.moyenne { color: var(--ambre); border: 1px solid var(--ambre); }
+    .reco .titre { font: 700 15px/1.3 var(--police-titre); margin: 9px 0 6px; letter-spacing: -.005em; }
+    .reco .detail { font-size: 13px; color: var(--discret); }
+    .reco .action { font-size: 13px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--trait); display: none; }
+    .reco[aria-pressed="true"] .action { display: block; }
+    .reco .voir { margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--accent); display: inline-flex; gap: 6px; align-items: center; }
+
+    /* ───────────── Couches ───────────── */
+    .interrupteur { display: flex; align-items: flex-start; gap: 12px; padding: 10px 10px; margin: 0 -10px; border-radius: 12px; cursor: pointer; }
+    .interrupteur:hover { background: var(--survol); }
+    .interrupteur input { position: absolute; opacity: 0; }
+    .interrupteur .piste { width: 38px; height: 22px; border-radius: 999px; background: var(--trait-fort); position: relative; flex: none; margin-top: 1px; transition: background .15s; }
+    .interrupteur .piste::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: transform .15s; }
+    .interrupteur input:checked + .piste { background: var(--accent); }
+    .interrupteur input:checked + .piste::after { transform: translateX(16px); }
+    .interrupteur input:focus-visible + .piste { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .interrupteur b { display: block; font-weight: 600; }
+    .interrupteur small { color: var(--discret); font-size: 12px; }
+
+    /* ───────────── Légende flottante ───────────── */
+    .legende { position: absolute; left: 14px; bottom: 28px; z-index: 5; width: 250px; max-width: calc(100% - 28px); background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--trait); border-radius: var(--rayon); box-shadow: var(--ombre); }
+    .legende > button { width: 100%; display: flex; justify-content: space-between; align-items: center; background: none; border: 0; padding: 10px 14px; font: 700 12px var(--police-titre); }
+    .legende > button svg { transition: transform .2s; }
+    .legende[data-ouverte="false"] > button svg { transform: rotate(180deg); }
+    .legende[data-ouverte="false"] #legende-corps { display: none; }
+    #legende-corps { padding: 0 14px 12px; max-height: 46vh; overflow-y: auto; }
+    .legende h4 { margin: 10px 0 5px; font: 600 11px var(--police); color: var(--discret); text-transform: uppercase; letter-spacing: .07em; }
+    .legende h4:first-child { margin-top: 0; }
+    .lg { display: flex; align-items: center; gap: 9px; padding: 1.5px 0; font-size: 12.5px; }
+    .pastille { width: 15px; height: 15px; border-radius: 4px; border: 1px solid var(--trait-fort); flex: none; }
+    .pastille.rond { border-radius: 50%; }
+
+    /* ───────────── Fenêtre « Méthode et sources » ───────────── */
+    dialog { border: 1px solid var(--trait-fort); border-radius: 18px; background: var(--surface); color: var(--texte); padding: 0; width: min(680px, calc(100% - 32px)); max-height: calc(100dvh - 48px); box-shadow: var(--ombre); }
+    dialog::backdrop { background: rgba(10, 12, 18, .55); backdrop-filter: blur(3px); }
+    dialog .entete { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px 12px; position: sticky; top: 0; background: var(--surface); border-bottom: 1px solid var(--trait); }
+    dialog .entete h2 { margin: 0; font: 800 20px var(--police-titre); letter-spacing: -.01em; }
+    dialog .corps { padding: 6px 22px 24px; overflow-y: auto; max-height: calc(100dvh - 140px); }
+    dialog h3 { font: 700 15px var(--police-titre); margin: 20px 0 6px; }
+    dialog p, dialog li { font-size: 14px; }
+    dialog ul { padding-left: 20px; margin: 6px 0; }
+    dialog .alerte-honnete { border-left: 4px solid var(--ambre); background: color-mix(in srgb, var(--ambre) 10%, transparent); padding: 10px 14px; border-radius: 0 12px 12px 0; margin: 12px 0; }
+
+    /* ───────────── Popups et contrôles de la carte ───────────── */
+    .maplibregl-popup-content { background: var(--surface); color: var(--texte); border: 1px solid var(--trait-fort); border-radius: 14px; box-shadow: var(--ombre); padding: 14px 16px 14px; font: 13px/1.45 var(--police); max-width: 300px; }
+    .maplibregl-popup-close-button { color: var(--discret); font-size: 18px; padding: 4px 9px; border-radius: 0 14px 0 8px; }
+    .maplibregl-popup-close-button:hover { background: var(--survol); color: var(--texte); }
+    .maplibregl-popup-anchor-top .maplibregl-popup-tip, .maplibregl-popup-anchor-top-left .maplibregl-popup-tip, .maplibregl-popup-anchor-top-right .maplibregl-popup-tip { border-bottom-color: var(--surface); }
+    .maplibregl-popup-anchor-bottom .maplibregl-popup-tip, .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip, .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color: var(--surface); }
+    .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--surface); }
+    .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--surface); }
+    .fiche h3 { margin: 0 0 1px; font: 800 16px var(--police-titre); padding-right: 14px; letter-spacing: -.01em; }
+    .fiche .sous { color: var(--discret); font-size: 12px; margin-bottom: 10px; }
+    .fiche .stat { font: 800 30px/1 var(--police-titre); letter-spacing: -.02em; }
+    .fiche .stat small { font: 500 12px var(--police); color: var(--discret); letter-spacing: 0; margin-left: 4px; }
+    .fiche .barre-pct { height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--trait); overflow: hidden; margin: 8px 0 10px; }
+    .fiche .barre-pct i { display: block; height: 100%; border-radius: 999px; }
+    .fiche p { margin: 0 0 8px; color: var(--discret); }
+    .fiche dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; }
+    .fiche dt { color: var(--discret); }
+    .fiche dd { margin: 0; font-weight: 500; }
+    .maplibregl-ctrl-group { background: var(--surface); border: 1px solid var(--trait-fort); border-radius: 12px; box-shadow: var(--ombre); overflow: hidden; }
+    .maplibregl-ctrl-group button { background: transparent; border-color: var(--trait); }
+    .maplibregl-ctrl-group button:hover { background: var(--survol); }
+    .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: var(--filtre-icone); }
+    .maplibregl-ctrl-scale { background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--texte); border-color: var(--discret); }
+    .maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--surface) 85%, transparent) !important; color: var(--discret); }
+    .maplibregl-ctrl-attrib a { color: var(--discret); }
+    .maplibregl-ctrl-attrib-button { filter: var(--filtre-icone); }
+
+    /* ───────────── Écrans étroits : le panneau devient un tiroir ───────────── */
+    @media (max-width: 860px) {
+      .kpi, .marque small, .sep, .espace { display: none; }
+      .recherche { max-width: none; }
+      .app, .app.ferme { grid-template-columns: 1fr; }
+      .panneau { position: absolute; left: 0; right: 0; bottom: 0; height: 58%; z-index: 25; border-right: 0; border-top: 1px solid var(--trait-fort); border-radius: 18px 18px 0 0; box-shadow: var(--ombre); transform: translateY(105%); transition: transform .25s ease; visibility: visible !important; }
+      .app.ouvert .panneau { transform: none; }
+      .legende { bottom: 14px; width: 220px; }
+      .recherche { margin-left: 0; }
+    }
+    @media (max-width: 520px) { .marque .noms { display: none; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+
+  <header class="barre" role="banner">
+    <button class="bi" id="btn-panneau" aria-label="Afficher ou masquer le panneau" title="Panneau" aria-pressed="true"><span data-icone="menu"></span></button>
+    <div class="marque">
+      <div class="logo" aria-hidden="true"><span data-icone="croix"></span></div>
+      <div class="noms"><strong>Accès aux soins</strong><small>Casablanca-Settat</small></div>
+    </div>
+    <div class="recherche" role="search">
+      <span data-icone="recherche"></span>
+      <label class="sr" for="recherche">Rechercher une commune</label>
+      <input id="recherche" type="search" placeholder="Rechercher une commune…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list">
+      <ul class="suggestions" id="suggestions" role="listbox"></ul>
+    </div>
+    <div class="espace"></div>
+    <button class="kpi" id="kpi" title="Voir l'essentiel" hidden><span class="point"></span><span><strong id="kpi-val">…</strong> mal desservis</span></button>
+    <div class="actions">
+      <button class="bi" id="btn-reset" aria-label="Revenir à la vue régionale" title="Vue régionale"><span data-icone="maison"></span></button>
+      <button class="bi" id="btn-methode" aria-label="Méthode et sources" title="Méthode et sources"><span data-icone="info"></span></button>
+      <span class="sep"></span>
+      <button class="bi" id="btn-theme" aria-label="Passer en mode nuit" title="Jour / nuit"><span class="icone-soleil" data-icone="soleil"></span><span class="icone-lune" data-icone="lune"></span></button>
+    </div>
+  </header>
+
+  <div class="app" id="app">
+    <aside class="panneau" id="panneau" aria-label="Panneau d'information">
+      <div class="onglets" role="tablist" aria-label="Sections">
+        <button role="tab" id="t-bref" aria-controls="v-bref" aria-selected="true">En bref</button>
+        <button role="tab" id="t-reco" aria-controls="v-reco" aria-selected="false">Par où commencer</button>
+        <button role="tab" id="t-couches" aria-controls="v-couches" aria-selected="false">Couches</button>
+      </div>
+      <div class="contenu">
+        <div id="erreur" role="alert"></div>
+        <div id="info" role="status"></div>
+
+        <section class="volet" id="v-bref" role="tabpanel" aria-labelledby="t-bref">
+          <div class="hero">
+            <div class="grand" id="hero-pct">…</div>
+            <p id="hero-phrase">Chargement des données…</p>
+            <p class="detail" id="hero-detail"></p>
+            <div class="pucesmini" id="hero-puces"></div>
+          </div>
+          <h3>Où c'est le plus marqué</h3>
+          <p class="intro">Part des habitants à plus de 30 min à pied d'un centre de santé public. Cliquer sur une province pour s'y rendre.</p>
+          <div id="provinces"></div>
+          <div class="note-humaine" id="note-casa" hidden></div>
+        </section>
+
+        <section class="volet" id="v-reco" role="tabpanel" aria-labelledby="t-reco" hidden>
+          <h2>Par où commencer ?</h2>
+          <p class="intro">Cinq pistes d'action, classées par priorité et calculées depuis les données. Cliquer sur l'une d'elles pour voir les zones concernées.</p>
+          <div id="recos"></div>
+        </section>
+
+        <section class="volet" id="v-couches" role="tabpanel" aria-labelledby="t-couches" hidden>
+          <h2>Couches de la carte</h2>
+          <p class="intro">Afficher ou masquer ce qui vous intéresse. La légende s'adapte.</p>
+          <label class="interrupteur"><input type="checkbox" id="c-communes" checked><span class="piste"></span><span><b>Communes</b><small>Part de la population mal desservie</small></span></label>
+          <label class="interrupteur"><input type="checkbox" id="c-provinces" checked><span class="piste"></span><span><b>Provinces</b><small>Limites administratives</small></span></label>
+          <label class="interrupteur"><input type="checkbox" id="c-etab" checked><span class="piste"></span><span><b>Établissements</b><small>Centres publics, hôpitaux et cliniques</small></span></label>
+          <label class="interrupteur"><input type="checkbox" id="c-foyers"><span class="piste"></span><span><b>Foyers éloignés</b><small>Zones à plus de 60 min à pied</small></span></label>
+          <label class="interrupteur"><input type="checkbox" id="c-hex"><span class="piste"></span><span><b>Détail par hexagone</b><small>Temps d'accès à pied, quartier par quartier (3 Mo, chargé à la demande)</small></span></label>
+        </section>
+      </div>
+    </aside>
+
+    <main class="zone-carte">
+      <div id="carte" role="region" aria-label="Carte"></div>
+      <aside class="legende" id="legende" data-ouverte="true" aria-label="Légende">
+        <button id="legende-btn" aria-expanded="true">Légende <span data-icone="chevron"></span></button>
+        <div id="legende-corps"></div>
+      </aside>
+    </main>
+  </div>
+
+  <dialog id="methode" aria-labelledby="methode-titre">
+    <div class="entete"><h2 id="methode-titre">Méthode et sources</h2><button class="bi" id="methode-fermer" aria-label="Fermer"><span data-icone="fermer"></span></button></div>
+    <div class="corps">
+      <h3>Que veut dire « mal desservi » ?</h3>
+      <p>Un habitant est considéré comme <b>mal desservi</b> s'il lui faut plus de <b>30 minutes à pied</b> pour atteindre le centre de santé public de premier recours le plus proche (norme CSU-1 du référentiel EPPIG 2016). Les temps sont calculés sur le réseau de routes et de chemins, à 4,6 km/h, pour 7 290 hexagones d'environ 0,74 km².</p>
+      <h3>D'où viennent les chiffres ?</h3>
+      <ul>
+        <li><b>Population</b> : WorldPop (2020), recalée commune par commune sur le recensement 2024 (HCP).</li>
+        <li><b>Réseau</b> : OpenStreetMap.</li>
+        <li><b>Centres de santé</b> : liste du Ministère de la Santé (2022), complétée par deux listes PDF issues de Google Maps et d'OpenStreetMap.</li>
+      </ul>
+      <div class="alerte-honnete"><b>À savoir.</b> Les listes PDF ne sont ni officielles ni exhaustives. Pour 79 centres, la position exacte est inconnue : ils sont placés au centre de leur commune, ce qui peut fausser le résultat localement. Les cabinets privés ne sont pas comptés (en les comptant, 22,2 % des habitants seraient mal desservis au lieu de 31,8 %).</div>
+      <h3>Et l'intelligence artificielle ?</h3>
+      <p>Un modèle (forêt aléatoire) apprend à reconnaître les zones mal desservies à partir de leur contexte (population, routes, distance aux villes), sans connaître la position des centres. Il sert à comprendre les facteurs en jeu, <b>pas à produire cette carte</b> : celle-ci vient du calcul des temps de marche.</p>
+      <h3>Ce que la carte ne dit pas</h3>
+      <ul>
+        <li>Les temps sont théoriques : pas de relief, pas de transport collectif, vitesse unique.</li>
+        <li>Casablanca est une seule commune : pas de détail par quartier.</li>
+        <li>Les recommandations désignent des <b>zones</b> à étudier, pas des emplacements précis.</li>
+      </ul>
+    </div>
+  </dialog>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js"></script>
+  <script src="style.js"></script>
+  <script>
+  (() => {
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => Math.round(Number(n)).toLocaleString("fr-FR");
+    const fmt1 = (n) => Number(n).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const sansAccent = (s) => String(s).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+    /* ── Icônes (traits simples, statiques) ── */
+    const ICONES = {
+      menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+      recherche: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+      soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+      lune: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+      maison: '<path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/>',
+      info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+      fermer: '<path d="M6 6l12 12M18 6 6 18"/>',
+      chevron: '<path d="m6 15 6-6 6 6"/>',
+      croix: '<path d="M12 5v14M5 12h14"/>',
+      fleche: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    };
+    function icone(nom) {
+      const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "ic"); s.setAttribute("aria-hidden", "true");
+      s.innerHTML = ICONES[nom] || "";
+      return s;
+    }
+    document.querySelectorAll("[data-icone]").forEach((h) => { const s = icone(h.dataset.icone); h.classList.forEach((c) => s.classList.add(c)); h.replaceWith(s); });
+
+    /* ── DOM sans innerHTML pour toute donnée issue de la base ── */
+    function el(tag, props = {}, ...enfants) {
+      const e = document.createElement(tag);
+      for (const [k, v] of Object.entries(props)) { if (k === "class") e.className = v; else if (k === "style") e.style.cssText = v; else e.setAttribute(k, v); }
+      for (const c of enfants) e.append(c);
+      return e;
+    }
+    const afficherErreur = (m) => { const e = $("erreur"); e.textContent = m; e.style.display = "block"; };
+    const afficherInfo = (m) => { const e = $("info"); e.textContent = m; e.style.display = "block"; };
+
+    /* ── Thème jour / nuit ── */
+    let theme = document.documentElement.dataset.theme;
+    const T = () => CONFIG.themes[theme];
+    function majBoutonTheme() {
+      const b = $("btn-theme");
+      b.setAttribute("aria-label", theme === "clair" ? "Passer en mode nuit" : "Passer en mode jour");
+      b.title = theme === "clair" ? "Mode nuit" : "Mode jour";
+      document.querySelector('meta[name="theme-color"]').content = theme === "clair" ? "#f4f2ee" : "#030304";
+    }
+
+    /* ── Service de diffusion, avec repli sur l'export statique ── */
+    let horsService = false;
+    async function charger(collection) {
+      try {
+        const r = await fetch(`${CONFIG.api}${collection}/items.json?limit=10000`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return await r.json();
+      } catch (e) {
+        const r = await fetch(`donnees/${collection}.geojson`);
+        if (!r.ok) throw new Error(`${collection} : service et export statique indisponibles`);
+        if (!horsService) { horsService = true; afficherInfo("Service de diffusion indisponible : données de l'export statique affichées."); }
+        return r.json();
+      }
+    }
+    function emprise(geom) {
+      const b = new maplibregl.LngLatBounds();
+      const p = (c) => (typeof c[0] === "number" ? b.extend(c) : c.forEach(p));
+      p(geom.coordinates);
+      return b;
+    }
+
+    /* ── Carte ── */
+    const carte = new maplibregl.Map({
+      container: "carte", center: CONFIG.centre, zoom: window.matchMedia("(max-width: 860px)").matches ? CONFIG.zoomMobile : CONFIG.zoom,
+      attributionControl: { compact: true, customAttribution: CONFIG.attributionFond },
+      style: {
+        version: 8,
+        sources: {
+          "fond-clair": { type: "raster", tileSize: 256, maxzoom: 16, tiles: [CONFIG.themes.clair.fond] },
+          "fond-sombre": { type: "raster", tileSize: 256, maxzoom: 16, tiles: [CONFIG.themes.sombre.fond] },
+          "lieux-clair": { type: "raster", tileSize: 256, maxzoom: 16, tiles: [CONFIG.themes.clair.fondLieux] },
+          "lieux-sombre": { type: "raster", tileSize: 256, maxzoom: 16, tiles: [CONFIG.themes.sombre.fondLieux] },
+        },
+        layers: [
+          { id: "fond-clair", type: "raster", source: "fond-clair", layout: { visibility: theme === "clair" ? "visible" : "none" } },
+          { id: "fond-sombre", type: "raster", source: "fond-sombre", layout: { visibility: theme === "sombre" ? "visible" : "none" } },
+        ],
+      },
+    });
+    // Les données sont demandées tout de suite : le panneau ne dépend pas du chargement des tuiles du fond de carte.
+    const promesseDonnees = Promise.all(["commune_zone", "province_zone", "foyer_zone", "etablissement_pub", "recommandation_cible", "recommandation"].map(charger));
+    promesseDonnees.catch(() => {});
+    carte.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    carte.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
+
+    const exprCommune = () => {
+      const c = T().classesCommune, e = ["step", ["get", "part_mal_desservie_pct"], c[0].couleur];
+      c.slice(0, -1).forEach((x, i) => e.push(x.max, c[i + 1].couleur));
+      return e;
+    };
+    const exprNiveau = (cle) => ["match", ["get", "niveau"], ...[1, 2, 3].flatMap((n) => [n, T().niveaux[n][cle]]), cle === "couleur" ? "#888" : 3];
+    const exprGravite = () => ["match", ["get", "gravite"], ...Object.entries(T().gravites).flat(), "#999"];
+    const exprContour = () => ["case", ["boolean", ["feature-state", "choisi"], false], T().cible, ["boolean", ["feature-state", "survol"], false], T().cible, T().contourCommune];
+    const exprContourLarg = ["case", ["boolean", ["feature-state", "choisi"], false], 3.2, ["boolean", ["feature-state", "survol"], false], 2.2, 0.5];
+    const vide = { type: "FeatureCollection", features: [] };
+    const donnees = {};
+    let couchesPretes = false, hexActif = false, hexCharges = false, survol = null, choisi = null, popup = null, recoActive = null, provinceActive = null;
+
+    function opaciteCommunes() { return hexActif ? 0.2 : T().opaciteCommunes; }
+    function appliquerThemeCarte() {
+      for (const [id, vis] of [["fond-clair", "clair"], ["fond-sombre", "sombre"], ["lieux-clair", "clair"], ["lieux-sombre", "sombre"]])
+        if (carte.getLayer(id)) carte.setLayoutProperty(id, "visibility", theme === vis ? "visible" : "none");
+      if (!couchesPretes) return;
+      const t = T();
+      carte.setPaintProperty("communes-fill", "fill-color", exprCommune());
+      carte.setPaintProperty("communes-fill", "fill-opacity", opaciteCommunes());
+      carte.setPaintProperty("communes-line", "line-color", exprContour());
+      carte.setPaintProperty("provinces-line", "line-color", t.contourProvince);
+      carte.setPaintProperty("province-focus", "line-color", t.cible);
+      carte.setPaintProperty("foyers", "fill-color", t.foyer);
+      carte.setPaintProperty("foyers", "fill-outline-color", t.foyer);
+      carte.setPaintProperty("cibles-fond", "fill-color", t.cible);
+      carte.setPaintProperty("cibles-ligne", "line-color", t.cible);
+      carte.setPaintProperty("etab", "circle-color", exprNiveau("couleur"));
+      carte.setPaintProperty("etab", "circle-stroke-color", t.traitEtab);
+      carte.setPaintProperty("lieux-" + theme, "raster-opacity", t.opaciteLieux);
+      if (carte.getLayer("hex")) carte.setPaintProperty("hex", "fill-color", exprGravite());
+    }
+
+    carte.once("style.load", async () => {
+      const t = T();
+      for (const id of ["communes", "provinces", "foyers", "etab", "cibles"]) carte.addSource(id, { type: "geojson", data: vide, promoteId: id === "communes" ? "code_hcp" : undefined });
+      carte.addLayer({ id: "communes-fill", type: "fill", source: "communes", paint: { "fill-color": exprCommune(), "fill-opacity": t.opaciteCommunes } });
+      carte.addLayer({ id: "communes-line", type: "line", source: "communes", paint: { "line-color": exprContour(), "line-width": exprContourLarg } });
+      carte.addLayer({ id: "provinces-line", type: "line", source: "provinces", paint: { "line-color": t.contourProvince, "line-width": 1.3, "line-opacity": 0.75 } });
+      carte.addLayer({ id: "province-focus", type: "line", source: "provinces", filter: ["==", ["get", "province"], ""], paint: { "line-color": t.cible, "line-width": 3.5 } });
+      carte.addLayer({ id: "foyers", type: "fill", source: "foyers", layout: { visibility: "none" }, paint: { "fill-color": t.foyer, "fill-opacity": 0.6, "fill-outline-color": t.foyer } });
+      carte.addLayer({ id: "cibles-fond", type: "fill", source: "cibles", filter: ["==", "code_reco", ""], paint: { "fill-color": t.cible, "fill-opacity": 0.14 } });
+      carte.addLayer({ id: "cibles-ligne", type: "line", source: "cibles", filter: ["==", "code_reco", ""], paint: { "line-color": t.cible, "line-width": 3 } });
+      carte.addLayer({ id: "etab", type: "circle", source: "etab", paint: {
+        "circle-color": exprNiveau("couleur"),
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, ["*", exprNiveau("rayon"), 0.6], 12, ["*", exprNiveau("rayon"), 1.3]],
+        "circle-stroke-color": t.traitEtab, "circle-stroke-width": 1 } });
+      carte.addLayer({ id: "lieux-clair", type: "raster", source: "lieux-clair", layout: { visibility: theme === "clair" ? "visible" : "none" }, paint: { "raster-opacity": CONFIG.themes.clair.opaciteLieux } });
+      carte.addLayer({ id: "lieux-sombre", type: "raster", source: "lieux-sombre", layout: { visibility: theme === "sombre" ? "visible" : "none" }, paint: { "raster-opacity": CONFIG.themes.sombre.opaciteLieux } });
+      couchesPretes = true;
+      rendreLegende();
+
+      try {
+        const [communes, provinces, foyers, etab, cibles, recos] = await promesseDonnees;
+        Object.assign(donnees, { communes, provinces, foyers, etab, cibles, recos });
+        carte.getSource("communes").setData(communes); carte.getSource("provinces").setData(provinces);
+        carte.getSource("foyers").setData(foyers); carte.getSource("etab").setData(etab); carte.getSource("cibles").setData(cibles);
+        rendreEnBref(); rendreRecos(recos.features); indexerRecherche();
+        window.__donnees = { communes: communes.features.length, etab: etab.features.length, recos: recos.features.length };
+      } catch (e) {
+        afficherErreur("Le service de diffusion ne répond pas (" + e.message + "). Démarrer pg_featureserv : docker compose up -d, dans le dossier service/.");
+      }
+    });
+
+    /* ── Fiches (popups) ── */
+    function couleurClasse(pct) {
+      const c = T().classesCommune;
+      return (c.find((x) => pct < x.max) || c[c.length - 1]).couleur;
+    }
+    function fiche(titre, sous, corps, lignes) {
+      const dl = el("dl");
+      for (const [k, v] of lignes) if (v !== null && v !== undefined && v !== "") dl.append(el("dt", {}, k), el("dd", {}, String(v)));
+      const racine = el("div", { class: "fiche" }, el("h3", {}, titre));
+      if (sous) racine.append(el("div", { class: "sous" }, sous));
+      for (const c of corps) racine.append(c);
+      racine.append(dl);
+      return racine;
+    }
+    function ficheCommune(p) {
+      const pct = Number(p.part_mal_desservie_pct);
+      return fiche(p.commune, `Province de ${p.province}`, [
+        el("div", { class: "stat" }, `${fmt1(pct)} %`, el("small", {}, "mal desservis")),
+        el("div", { class: "barre-pct" }, el("i", { style: `width:${Math.min(100, pct)}%;background:${couleurClasse(pct)}` })),
+        el("p", {}, `${fmt(p.pop_mal_desservie)} des ${fmt(p.population)} habitants sont à plus de 30 min à pied d'un centre de santé public.`)],
+        [["Temps médian à pied", `${fmt(p.temps_median_pied)} min`], ["Centres de niveau 1", p.centres_n1], ["Positions approchées", p.centres_approches],
+         ["Fiabilité du résultat", p.fiabilite], ["Rang de priorité", p.rang]]);
+    }
+    function ouvrirPopup(lngLat, contenu) {
+      if (popup) { popup._remplace = true; popup.remove(); }
+      const p = new maplibregl.Popup({ maxWidth: "300px", offset: 8 }).setLngLat(lngLat).setDOMContent(contenu).addTo(carte);
+      p.on("close", () => { if (!p._remplace && choisi) { carte.setFeatureState({ source: "communes", id: choisi }, { choisi: false }); choisi = null; } });
+      popup = p;
+    }
+    const COUCHES_CLIC = ["etab", "cibles-ligne", "foyers", "communes-fill"];
+    carte.on("click", (e) => {
+      const couches = COUCHES_CLIC.filter((c) => carte.getLayer(c) && carte.getLayoutProperty(c, "visibility") !== "none");
+      const f = carte.queryRenderedFeatures(e.point, { layers: couches })[0];
+      if (!f) return;
+      const p = f.properties; let contenu;
+      if (f.layer.id === "etab") {
+        contenu = fiche(p.nom, `${p.type} · ${p.secteur}`, [], [["Niveau", p.niveau_libelle], ["Commune", `${p.commune} (${p.province})`],
+          ["Position", p.position_approchee === true || p.position_approchee === "true" ? "approchée (centre de la commune)" : "localisée"]]);
+      } else if (f.layer.id === "cibles-ligne") {
+        const pct = String(p.unite).includes("%");
+        contenu = fiche(p.libelle, `Zone de la recommandation ${p.code_reco}`, [], [["Province", p.province], ["Valeur", pct ? `${Number(p.valeur)} %` : fmt(p.valeur)], ["Indicateur", p.unite]]);
+      } else if (f.layer.id === "foyers") {
+        contenu = fiche("Foyer éloigné", `${p.commune_principale} · ${p.province}`, [], [["Population", fmt(p.population)], ["Hexagones", p.hexagones],
+          ["Temps moyen à pied", `${fmt(p.temps_moyen_pied)} min`], ["Autres communes", p.autres_communes], ["Rang", p.rang]]);
+      } else { contenu = ficheCommune(p); }
+      ouvrirPopup(e.lngLat, contenu);
+    });
+    carte.on("mousemove", "communes-fill", (e) => {
+      carte.getCanvas().style.cursor = "pointer";
+      const id = e.features[0].properties.code_hcp;
+      if (survol === id) return;
+      if (survol) carte.setFeatureState({ source: "communes", id: survol }, { survol: false });
+      survol = id; carte.setFeatureState({ source: "communes", id }, { survol: true });
+    });
+    carte.on("mouseleave", "communes-fill", () => {
+      carte.getCanvas().style.cursor = "";
+      if (survol) carte.setFeatureState({ source: "communes", id: survol }, { survol: false });
+      survol = null;
+    });
+    carte.on("mouseenter", "etab", () => (carte.getCanvas().style.cursor = "pointer"));
+    carte.on("mouseleave", "etab", () => (carte.getCanvas().style.cursor = ""));
+
+    /* ── Panneau « En bref » ── */
+    function rendreEnBref() {
+      const cs = donnees.communes.features.map((f) => f.properties);
+      const pop = cs.reduce((s, p) => s + Number(p.population), 0), mal = cs.reduce((s, p) => s + Number(p.pop_mal_desservie), 0);
+      const part = 100 * mal / pop;
+      $("hero-pct").replaceChildren(fmt1(part), el("span", {}, " %"));
+      $("hero-phrase").textContent = `Environ 1 habitant sur ${Math.round(100 / part)} vit à plus de 30 minutes à pied d'un centre de santé public.`;
+      $("hero-detail").textContent = `${fmt(mal)} personnes sur ${fmt(pop)} dans la région Casablanca-Settat.`;
+      $("hero-puces").replaceChildren(
+        el("div", {}, el("b", {}, String(cs.length)), " communes"),
+        el("div", {}, el("b", {}, String(donnees.etab.features.length)), " établissements comptés"),
+        el("div", {}, el("b", {}, String(donnees.recos.features.length)), " pistes d'action"));
+      $("kpi-val").textContent = `${fmt1(part)} %`;
+      $("kpi").hidden = false;
+      rendreProvinces();
+      const casa = donnees.provinces.features.map((f) => f.properties).find((p) => p.province === "Casablanca");
+      if (casa) {
+        const n = $("note-casa");
+        n.hidden = false;
+        n.replaceChildren(el("b", {}, "Un chiffre trompeur à connaître. "),
+          `À Casablanca, seuls ${fmt1(casa.part_mal_desservie_pct)} % des habitants sont mal desservis, mais cela représente tout de même ${fmt(casa.pop_mal_desservie)} personnes : la ville pèse lourd dans les priorités.`);
+      }
+    }
+    function rendreProvinces() {
+      if (!donnees.provinces) return;
+      const zone = $("provinces");
+      const triees = donnees.provinces.features.slice().sort((a, b) => b.properties.part_mal_desservie_pct - a.properties.part_mal_desservie_pct);
+      zone.replaceChildren(...triees.map((f) => {
+        const p = f.properties, pct = Number(p.part_mal_desservie_pct);
+        const b = el("button", { class: "prov", "aria-pressed": String(provinceActive === p.province), title: `${fmt(p.pop_mal_desservie)} habitants mal desservis` },
+          el("span", { class: "nom" }, p.province),
+          el("span", { class: "piste" }, el("i", { style: `width:${pct}%;background:${couleurClasse(pct)}` })),
+          el("span", { class: "val" }, `${fmt1(pct)} %`));
+        b.addEventListener("click", () => allerProvince(f));
+        return b;
+      }));
+    }
+    function allerProvince(f) {
+      const meme = provinceActive === f.properties.province;
+      provinceActive = meme ? null : f.properties.province;
+      carte.setFilter("province-focus", ["==", ["get", "province"], provinceActive || ""]);
+      rendreProvinces();
+      if (!meme) { carte.fitBounds(emprise(f.geometry), { padding: 60, duration: 800 }); sur_mobile_fermer(); }
+    }
+
+    /* ── Panneau « Par où commencer » ── */
+    function rendreRecos(features) {
+      const zone = $("recos"), boutons = new Map();
+      for (const f of features.slice().sort((a, b) => a.properties.rang - b.properties.rang)) {
+        const p = f.properties;
+        const b = el("button", { type: "button", class: "reco", "aria-pressed": "false" },
+          el("div", { class: "tete" }, el("span", { class: `puce ${p.priorite}` }, `${p.code} · priorité ${p.priorite}`), el("span", {}, `${p.nb_cibles} zone${p.nb_cibles > 1 ? "s" : ""}`)),
+          el("div", { class: "titre" }, p.titre),
+          el("div", { class: "detail" }, p.justification),
+          el("div", { class: "action" }, p.action),
+          el("div", { class: "voir" }, "Voir sur la carte", icone("fleche")));
+        b.addEventListener("click", () => {
+          const reactive = recoActive === p.code;
+          for (const [, bt] of boutons) bt.setAttribute("aria-pressed", "false");
+          recoActive = reactive ? null : p.code;
+          const filtre = ["==", ["get", "code_reco"], recoActive || ""];
+          carte.setFilter("cibles-ligne", filtre); carte.setFilter("cibles-fond", filtre);
+          rendreLegende();
+          if (reactive) return;
+          b.setAttribute("aria-pressed", "true");
+          if (p.code === "R2") { $("c-foyers").checked = true; carte.setLayoutProperty("foyers", "visibility", "visible"); rendreLegende(); }
+          carte.fitBounds(emprise(f.geometry), { padding: 70, maxZoom: 11, duration: 800 });
+          sur_mobile_fermer();
+        });
+        boutons.set(p.code, b); zone.append(b);
+      }
+    }
+
+    /* ── Légende flottante ── */
+    function rendreLegende() {
+      const t = T(), L = $("legende-corps"), visible = (id) => $(id).checked, nodes = [];
+      const ligne = (couleur, texte, rond, bord) => el("div", { class: "lg" }, el("span", { class: "pastille" + (rond ? " rond" : ""), style: `background:${couleur};${bord ? `border:3px solid ${bord}` : ""}` }), texte);
+      if (visible("c-communes") && !hexActif) {
+        nodes.push(el("h4", {}, "Habitants à plus de 30 min à pied"));
+        t.classesCommune.forEach((c) => nodes.push(ligne(c.couleur, c.libelle)));
+      }
+      if (hexActif) {
+        nodes.push(el("h4", {}, "Temps à pied (hexagones)"));
+        Object.entries(t.gravites).forEach(([k, c]) => nodes.push(ligne(c, CONFIG.libellesGravite[k])));
+      }
+      if (visible("c-etab")) {
+        nodes.push(el("h4", {}, "Établissements"));
+        [1, 2, 3].forEach((n) => nodes.push(ligne(t.niveaux[n].couleur, CONFIG.libellesNiveaux[n], true)));
+      }
+      if (visible("c-foyers")) { nodes.push(el("h4", {}, "Foyers éloignés")); nodes.push(ligne(t.foyer, "Zone à plus de 60 min")); }
+      if (recoActive) { nodes.push(el("h4", {}, "Recommandation choisie")); nodes.push(ligne("transparent", "Zone concernée", false, t.cible)); }
+      L.replaceChildren(...nodes);
+    }
+    $("legende-btn").addEventListener("click", () => {
+      const l = $("legende"), ouvert = l.dataset.ouverte !== "true";
+      l.dataset.ouverte = String(ouvert); $("legende-btn").setAttribute("aria-expanded", String(ouvert));
+    });
+
+    /* ── Couches ── */
+    const lier = (id, couches) => $(id).addEventListener("change", (e) => {
+      for (const c of couches) if (carte.getLayer(c)) carte.setLayoutProperty(c, "visibility", e.target.checked ? "visible" : "none");
+      rendreLegende();
+    });
+    lier("c-communes", ["communes-fill", "communes-line"]); lier("c-provinces", ["provinces-line"]);
+    lier("c-foyers", ["foyers"]); lier("c-etab", ["etab"]);
+    $("c-hex").addEventListener("change", async (e) => {
+      hexActif = e.target.checked;
+      carte.setPaintProperty("communes-fill", "fill-opacity", opaciteCommunes());
+      if (hexActif && !hexCharges) {
+        try {
+          const data = await charger("hexagone_zone");
+          carte.addSource("hex", { type: "geojson", data });
+          carte.addLayer({ id: "hex", type: "fill", source: "hex", paint: { "fill-color": exprGravite(), "fill-opacity": 0.75, "fill-outline-color": "rgba(128,128,128,0.2)" } }, "provinces-line");
+          hexCharges = true;
+        } catch (err) { afficherErreur("Hexagones indisponibles : " + err.message); e.target.checked = false; hexActif = false; carte.setPaintProperty("communes-fill", "fill-opacity", opaciteCommunes()); }
+      } else if (carte.getLayer("hex")) { carte.setLayoutProperty("hex", "visibility", hexActif ? "visible" : "none"); }
+      rendreLegende();
+    });
+
+    /* ── Recherche de commune ── */
+    let indexCommunes = [], sugg = [], suggActive = -1;
+    function indexerRecherche() {
+      indexCommunes = donnees.communes.features.map((f) => ({ f, code: f.properties.code_hcp, nom: f.properties.commune, province: f.properties.province, n: sansAccent(f.properties.commune) }))
+        .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+    }
+    function rendreSuggestions() {
+      const ul = $("suggestions"), q = sansAccent($("recherche").value.trim());
+      if (!q) { ul.style.display = "none"; $("recherche").setAttribute("aria-expanded", "false"); return; }
+      sugg = [...indexCommunes.filter((c) => c.n.startsWith(q)), ...indexCommunes.filter((c) => !c.n.startsWith(q) && c.n.includes(q))].slice(0, 8);
+      suggActive = sugg.length ? 0 : -1;
+      ul.replaceChildren(...(sugg.length ? sugg.map((c, i) => {
+        const li = el("li", { role: "option", "aria-selected": String(i === 0), id: "s" + i }, el("span", {}, c.nom), el("small", {}, c.province));
+        li.addEventListener("mousedown", (ev) => { ev.preventDefault(); choisirCommune(c); });
+        return li;
+      }) : [el("li", { class: "vide" }, "Aucune commune trouvée")]));
+      ul.style.display = "block"; $("recherche").setAttribute("aria-expanded", "true");
+    }
+    function marquerSugg() { document.querySelectorAll("#suggestions li[role=option]").forEach((li, i) => li.setAttribute("aria-selected", String(i === suggActive))); }
+    function choisirCommune(c) {
+      $("suggestions").style.display = "none"; $("recherche").value = c.nom; $("recherche").blur();
+      if (choisi) carte.setFeatureState({ source: "communes", id: choisi }, { choisi: false });
+      choisi = c.code; carte.setFeatureState({ source: "communes", id: c.code }, { choisi: true });
+      const b = emprise(c.f.geometry);
+      carte.fitBounds(b, { padding: 80, maxZoom: 11, duration: 900 });
+      carte.once("moveend", () => ouvrirPopup(b.getCenter(), ficheCommune(c.f.properties)));
+      sur_mobile_fermer();
+    }
+    $("recherche").addEventListener("input", rendreSuggestions);
+    $("recherche").addEventListener("focus", rendreSuggestions);
+    $("recherche").addEventListener("blur", () => { $("suggestions").style.display = "none"; });
+    $("recherche").addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (sugg.length) { suggActive = (suggActive + (e.key === "ArrowDown" ? 1 : -1) + sugg.length) % sugg.length; marquerSugg(); } }
+      else if (e.key === "Enter" && sugg[suggActive]) { e.preventDefault(); choisirCommune(sugg[suggActive]); }
+      else if (e.key === "Escape") { $("recherche").value = ""; $("suggestions").style.display = "none"; }
+    });
+
+    /* ── Barre d'outils ── */
+    const mobile = () => window.matchMedia("(max-width: 860px)").matches;
+    function sur_mobile_fermer() { if (mobile()) { $("app").classList.remove("ouvert"); $("btn-panneau").setAttribute("aria-pressed", "false"); } }
+    $("btn-panneau").addEventListener("click", () => {
+      const app = $("app"), ouvert = mobile() ? app.classList.toggle("ouvert") : !app.classList.toggle("ferme");
+      $("btn-panneau").setAttribute("aria-pressed", String(ouvert));
+      setTimeout(() => carte.resize(), 280);
+    });
+    $("btn-reset").addEventListener("click", () => {
+      if (popup) popup.remove();
+      recoActive = null; provinceActive = null;
+      carte.setFilter("cibles-ligne", ["==", "code_reco", ""]); carte.setFilter("cibles-fond", ["==", "code_reco", ""]);
+      carte.setFilter("province-focus", ["==", ["get", "province"], ""]);
+      document.querySelectorAll(".reco").forEach((b) => b.setAttribute("aria-pressed", "false"));
+      rendreProvinces(); rendreLegende();
+      carte.flyTo({ center: CONFIG.centre, zoom: mobile() ? CONFIG.zoomMobile : CONFIG.zoom, duration: 900 });
+    });
+    $("btn-methode").addEventListener("click", () => $("methode").showModal());
+    $("methode-fermer").addEventListener("click", () => $("methode").close());
+    $("methode").addEventListener("click", (e) => { if (e.target === $("methode")) $("methode").close(); });
+    $("btn-theme").addEventListener("click", () => {
+      theme = theme === "clair" ? "sombre" : "clair";
+      document.documentElement.dataset.theme = theme;
+      try { localStorage.setItem("theme-webmap", theme); } catch (e) {}
+      majBoutonTheme(); appliquerThemeCarte(); rendreLegende(); rendreProvinces();
+    });
+    $("kpi").addEventListener("click", () => { choisirOnglet("bref"); if (mobile()) { $("app").classList.add("ouvert"); } });
+
+    /* ── Onglets ── */
+    function choisirOnglet(nom) {
+      for (const n of ["bref", "reco", "couches"]) {
+        $("t-" + n).setAttribute("aria-selected", String(n === nom));
+        $("v-" + n).hidden = n !== nom;
+      }
+    }
+    ["bref", "reco", "couches"].forEach((n) => $("t-" + n).addEventListener("click", () => choisirOnglet(n)));
+
+    majBoutonTheme();
+    if (mobile()) { $("btn-panneau").setAttribute("aria-pressed", "false"); }
+    window.addEventListener("resize", () => carte.resize());
+  })();
+  </script>
+</body>
+</html>

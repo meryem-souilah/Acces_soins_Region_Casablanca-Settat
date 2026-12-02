@@ -1,0 +1,20 @@
+# Service de diffusion des couches du schéma diffusion (PostGIS -> GeoJSON).
+# Lancer depuis ce dossier, avec le mot de passe du lecteur pris dans le .env de la racine :
+#   docker compose --env-file ../../.env up -d
+# Variables facultatives : DB_DIFFUSION (base, « acces_soins » par défaut) et PORT_DIFFUSION (9000).
+# Puis ouvrir http://localhost:9000/collections
+services:
+  featureserv:
+    # Image figée par son empreinte : la version « latest » du moment (pg_featureserv 1.3.1)
+    image: pramsey/pg_featureserv@sha256:2f1cf3adbf159b440098b7b4d5c75d9679baae5c79aed7560a84a15aecddf886
+    command: ["--config", "/config/pg_featureserv.toml"]
+    ports:
+      - "${PORT_DIFFUSION:-9000}:9000"
+    environment:
+      # Compte en lecture seule (voir scripts/creer_lecteur.py). La base tourne sur la machine hôte.
+      DATABASE_URL: "postgresql://lecteur_diffusion:${LECTEUR_PASSWORD:?définir LECTEUR_PASSWORD dans .env}@host.docker.internal:5432/${DB_DIFFUSION:-acces_soins}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./pg_featureserv.toml:/config/pg_featureserv.toml:ro
+    restart: unless-stopped

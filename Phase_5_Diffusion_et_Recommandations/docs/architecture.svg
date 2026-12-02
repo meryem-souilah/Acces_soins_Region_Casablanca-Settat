@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760" font-family="Segoe UI, Inter, Arial, sans-serif">
+  <title>Architecture du pipeline Accès aux soins, région Casablanca-Settat</title>
+  <desc>Des sources ouvertes à la webmap : collecte, nettoyage, base PostGIS, calcul d'accessibilité et modèle Geo-AI, contrôle qualité, diffusion et recommandations. Un script unique, run_pipeline.py, enchaîne toutes les étapes.</desc>
+  <defs>
+    <marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#44546a"/>
+    </marker>
+    <style>
+      .t { fill: #1c2330; font-size: 13px; }
+      .tb { fill: #1c2330; font-size: 14px; font-weight: 700; }
+      .ts { fill: #44546a; font-size: 11.5px; }
+      .tw { fill: #ffffff; font-size: 14px; font-weight: 700; }
+      .src { fill: #eef2f7; stroke: #8a97ab; stroke-width: 1.2; }
+      .ph { fill: #ffffff; stroke: #1f3864; stroke-width: 1.6; }
+      .bd { fill: #fff6d6; stroke: #b8860b; stroke-width: 1.6; }
+      .sv { fill: #e6f4ea; stroke: #2e7d32; stroke-width: 1.6; }
+      .ar { stroke: #44546a; stroke-width: 1.8; fill: none; marker-end: url(#fl); }
+      .ar2 { stroke: #44546a; stroke-width: 1.4; fill: none; stroke-dasharray: 5 4; marker-end: url(#fl); }
+    </style>
+  </defs>
+  <rect width="1280" height="760" fill="#ffffff"/>
+
+  <text x="640" y="34" text-anchor="middle" class="tb" style="font-size:20px">Pipeline Accès aux soins : des sources ouvertes à la webmap</text>
+
+  <!-- chef d'orchestre -->
+  <rect x="40" y="56" width="1200" height="44" rx="8" fill="#1f3864"/>
+  <text x="640" y="84" text-anchor="middle" class="tw">scripts/run_pipeline.py : une commande, 24 étapes, journal par étape, arrêt au premier échec, aucune intervention manuelle</text>
+
+  <!-- sources -->
+  <text x="40" y="132" class="tb">Sources</text>
+  <rect x="40" y="142" width="200" height="56" rx="6" class="src"/><text x="52" y="164" class="t">OpenStreetMap (Overpass,</text><text x="52" y="182" class="t">Geofabrik : routes, santé)</text>
+  <rect x="40" y="208" width="200" height="56" rx="6" class="src"/><text x="52" y="230" class="t">WorldPop 2020 (raster)</text><text x="52" y="248" class="ts">recalé sur le RGPH 2024</text>
+  <rect x="40" y="274" width="200" height="56" rx="6" class="src"/><text x="52" y="296" class="t">HCP : RGPH 2024,</text><text x="52" y="314" class="t">limites communales</text>
+  <rect x="40" y="340" width="200" height="56" rx="6" class="src"/><text x="52" y="362" class="t">Ministère de la Santé</text><text x="52" y="380" class="ts">liste des centres 2022 (xlsx)</text>
+  <rect x="40" y="406" width="200" height="56" rx="6" class="src"/><text x="52" y="428" class="t">2 PDF niveaux 1 à 3</text><text x="52" y="446" class="ts">Google Maps / OSM (non officiel)</text>
+
+  <!-- phases 1-2 -->
+  <rect x="300" y="142" width="220" height="120" rx="8" class="ph"/>
+  <text x="312" y="166" class="tb">Phase 1 · Collecte</text>
+  <text x="312" y="188" class="t">données brutes figées</text>
+  <text x="312" y="206" class="t">empreintes SHA-256 vérifiées</text>
+  <text x="312" y="224" class="t">CRS EPSG:26191</text>
+  <text x="312" y="246" class="ts">collecte.py en ligne : option --collecter</text>
+
+  <rect x="300" y="290" width="220" height="172" rx="8" class="ph"/>
+  <text x="312" y="314" class="tb">Phase 2 · Pré-traitement</text>
+  <text x="312" y="336" class="t">nettoyage.py (--dry-run)</text>
+  <text x="312" y="354" class="t">geocodage_essp.py</text>
+  <text x="312" y="372" class="t">extraction_pdf.py</text>
+  <text x="312" y="390" class="t">integration_pdf.py</text>
+  <text x="312" y="408" class="t">import_postgis.py</text>
+  <text x="312" y="430" class="ts">géométries valides, clés étrangères,</text>
+  <text x="312" y="446" class="ts">index GiST, 19 tests de contraintes</text>
+
+  <!-- base -->
+  <rect x="580" y="142" width="200" height="320" rx="10" class="bd"/>
+  <text x="680" y="170" text-anchor="middle" class="tb">PostGIS · schéma sante</text>
+  <text x="680" y="196" text-anchor="middle" class="t">commune, province</text>
+  <text x="680" y="216" text-anchor="middle" class="t">etablissement (4 374)</text>
+  <text x="680" y="236" text-anchor="middle" class="t">troncon, noeud, maille_h3</text>
+  <text x="680" y="262" text-anchor="middle" class="ts">issus de la Phase 3 :</text>
+  <text x="680" y="282" text-anchor="middle" class="t">temps_acces</text>
+  <text x="680" y="302" text-anchor="middle" class="t">feature_h3, modele_geoai</text>
+  <text x="680" y="322" text-anchor="middle" class="t">prediction_h3</text>
+  <text x="680" y="342" text-anchor="middle" class="t">zone_h3, zone_commune</text>
+  <text x="680" y="362" text-anchor="middle" class="t">zone_foyer</text>
+  <text x="680" y="392" text-anchor="middle" class="ts">EPSG:26191 (mètres)</text>
+  <text x="680" y="412" text-anchor="middle" class="ts">base v1 « _avant » à côté,</text>
+  <text x="680" y="428" text-anchor="middle" class="ts">pour la comparaison qualité</text>
+
+  <!-- phases 3-4 -->
+  <rect x="840" y="142" width="240" height="196" rx="8" class="ph"/>
+  <text x="852" y="166" class="tb">Phase 3 · Traitement et Geo-AI</text>
+  <text x="852" y="188" class="t">réseau piéton, Dijkstra</text>
+  <text x="852" y="206" class="t">multi-sources (marche, voiture)</text>
+  <text x="852" y="224" class="t">21 variables, 6 modèles</text>
+  <text x="852" y="242" class="t">validation spatiale (blocs H3)</text>
+  <text x="852" y="260" class="t">zones et foyers mal desservis</text>
+  <text x="852" y="288" class="ts">baseline, métriques, Moran,</text>
+  <text x="852" y="304" class="ts">traçabilité en base</text>
+
+  <rect x="840" y="352" width="240" height="110" rx="8" class="ph"/>
+  <text x="852" y="376" class="tb">Phase 4 · Contrôle qualité</text>
+  <text x="852" y="398" class="t">21 règles, outliers, relecture</text>
+  <text x="852" y="416" class="t">rapports v1 / v2, comparaison</text>
+  <text x="852" y="440" class="ts">sensibilité (Dijkstra refait)</text>
+
+  <!-- phase 5 -->
+  <rect x="300" y="520" width="480" height="150" rx="10" class="bd"/>
+  <text x="312" y="546" class="tb">Phase 5 · schéma diffusion (EPSG:4326)</text>
+  <text x="312" y="570" class="t">01 généralisation : ST_SimplifyPreserveTopology, agrégation par province</text>
+  <text x="312" y="590" class="t">02 jointures : établissements → commune, province ; zone de service</text>
+  <text x="312" y="610" class="t">03 recommandations : 5 recommandations priorisées, calculées</text>
+  <text x="312" y="630" class="t">04 lecteur_diffusion : lecture seule, aucun cabinet privé exposé</text>
+  <text x="312" y="654" class="ts">8 couches publiées ; note écrite par recommandations.py</text>
+
+  <rect x="840" y="520" width="220" height="150" rx="10" class="sv"/>
+  <text x="852" y="546" class="tb">pg_featureserv</text>
+  <text x="852" y="568" class="t">conteneur Docker, épinglé</text>
+  <text x="852" y="586" class="t">OGC API Features (GeoJSON)</text>
+  <text x="852" y="604" class="t">http://localhost:9000</text>
+  <text x="852" y="626" class="ts">CORS limité à la webmap,</text>
+  <text x="852" y="642" class="ts">schéma diffusion seul</text>
+
+  <rect x="1110" y="520" width="130" height="150" rx="10" class="sv"/>
+  <text x="1175" y="548" text-anchor="middle" class="tb">Webmap</text>
+  <text x="1175" y="570" text-anchor="middle" class="t">MapLibre GL</text>
+  <text x="1175" y="590" text-anchor="middle" class="t">légende, popups,</text>
+  <text x="1175" y="608" text-anchor="middle" class="t">couches, panneau</text>
+  <text x="1175" y="626" text-anchor="middle" class="t">des 5 recomman-</text>
+  <text x="1175" y="644" text-anchor="middle" class="t">dations</text>
+
+  <rect x="580" y="690" width="660" height="44" rx="8" class="src"/>
+  <text x="592" y="710" class="t">Repli hors ligne : export_webmap.py écrit webmap/donnees/*.geojson ; la webmap les lit</text>
+  <text x="592" y="726" class="t">si le service ne répond pas (même contenu, mêmes colonnes).</text>
+
+  <!-- flèches -->
+  <path class="ar" d="M240,170 L300,190"/>
+  <path class="ar" d="M240,236 L300,222"/>
+  <path class="ar" d="M240,302 L300,300"/>
+  <path class="ar" d="M240,368 L300,350"/>
+  <path class="ar" d="M240,434 L300,420"/>
+  <path class="ar" d="M410,262 L410,290"/>
+  <path class="ar" d="M520,380 L580,320"/>
+  <path class="ar" d="M780,200 L840,200"/>
+  <path class="ar" d="M840,300 L780,300"/>
+  <path class="ar" d="M780,410 L840,410"/>
+  <path class="ar" d="M680,462 L680,520"/>
+  <path class="ar" d="M780,595 L840,595"/>
+  <path class="ar" d="M1060,595 L1110,595"/>
+  <path class="ar2" d="M780,712 L1175,712 L1175,670"/>
+</svg>

@@ -1,0 +1,87 @@
+{
+  "communes_diffusees": 153,
+  "etablissements_diffuses_par_niveau": {
+    "1": 434,
+    "2": 165,
+    "3": 4
+  },
+  "etablissements_en_base": 4374,
+  "foyers": 818,
+  "hexagones_diffuses": 7290,
+  "hexagones_par_gravite": {
+    "desservi": 1555,
+    "modérée": 2240,
+    "sévère": 2926,
+    "très sévère": 569
+  },
+  "modele_retenu": [
+    {
+      "f1_macro_test": 0.736,
+      "nom": "foret_aleatoire",
+      "roc_auc_test": 0.84
+    }
+  ],
+  "modeles_candidats": [
+    {
+      "f1_macro_test": 0.746,
+      "nom": "extra_trees",
+      "roc_auc_test": 0.84
+    },
+    {
+      "f1_macro_test": 0.736,
+      "nom": "foret_aleatoire",
+      "roc_auc_test": 0.84
+    },
+    {
+      "f1_macro_test": 0.733,
+      "nom": "gradient_boosting",
+      "roc_auc_test": 0.813
+    },
+    {
+      "f1_macro_test": 0.683,
+      "nom": "logistique_complete",
+      "roc_auc_test": 0.816
+    }
+  ],
+  "part_mal_desservie_par_province_pct": {
+    "Benslimane": 58.3,
+    "Berrechid": 40.3,
+    "Casablanca": 9.3,
+    "El Jadida": 51.0,
+    "Mohammedia": 38.4,
+    "Médiouna": 36.4,
+    "Nouaceur": 46.7,
+    "Settat": 49.3,
+    "Sidi Bennour": 65.9
+  },
+  "part_mal_desservie_pct": 31.78,
+  "population_mal_desservie": 2443230,
+  "population_region": 7688968,
+  "recommandations": [
+    {
+      "cibles": 10,
+      "code": "R1",
+      "valeur": 792147.0
+    },
+    {
+      "cibles": 20,
+      "code": "R2",
+      "valeur": 241659.0
+    },
+    {
+      "cibles": 6,
+      "code": "R3",
+      "valeur": 1819644.0
+    },
+    {
+      "cibles": 10,
+      "code": "R4",
+      "valeur": 70849.0
+    },
+    {
+      "cibles": 10,
+      "code": "R5",
+      "valeur": 592988.0
+    }
+  ]
+}

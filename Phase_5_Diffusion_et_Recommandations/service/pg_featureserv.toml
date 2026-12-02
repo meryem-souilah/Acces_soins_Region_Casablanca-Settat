@@ -1,0 +1,25 @@
+# Configuration de pg_featureserv (API OGC « Features » : GeoJSON sur HTTP).
+# La connexion à la base vient de la variable DATABASE_URL (docker-compose.yml), jamais de ce fichier.
+
+[Server]
+HttpHost = "0.0.0.0"
+HttpPort = 9000
+# Seule la webmap locale est autorisée à appeler l'API depuis un navigateur.
+# Une seule origine : le service ne découpe pas une liste séparée par des virgules.
+# Ouvrir donc la webmap sur http://localhost:8080 (et non 127.0.0.1).
+CORSOrigins = "http://localhost:8080"
+Debug = false
+
+[Paging]
+LimitDefault = 1000
+LimitMax = 10000
+
+[Database]
+# Couches publiées : uniquement le schéma diffusion, ni sante ni public.
+TableIncludes = ["diffusion"]
+# Aucune fonction SQL exposée.
+FunctionIncludes = []
+
+[Metadata]
+Title = "Accès aux soins, région Casablanca-Settat"
+Description = "Couches de diffusion : zones mal desservies, établissements publics, recommandations (EPSG:4326)."
