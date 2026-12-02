@@ -41,6 +41,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config as C  # noqa: E402  (avant geopandas : correctif PROJ)
+import integration_pdf  # noqa: E402
 
 import geopandas as gpd  # noqa: E402
 import pandas as pd  # noqa: E402
@@ -68,7 +69,7 @@ TYPES_MSPS = {"CSU-1", "CSU-2", "CSR-1", "CSR-2", "DR", "LSP", "CRSR", "CDTMR"}
 # ─────────────────────────────────────────────────────────────────────────────
 # 1. Fusion OSM + Ministère
 # ─────────────────────────────────────────────────────────────────────────────
-def fusionner() -> tuple[gpd.GeoDataFrame, dict]:
+def fusionner(avec_pdf: bool = True) -> tuple[gpd.GeoDataFrame, dict]:
     osm = gpd.read_file(BASE_GPKG, layer="etablissement")
     essp = gpd.read_file(ESSP_GPKG, layer="etablissement_essp")
     for g, nom in ((osm, "base_sante.gpkg"), (essp, "essp_geocode.gpkg")):
@@ -101,6 +102,8 @@ def fusionner() -> tuple[gpd.GeoDataFrame, dict]:
         "code_hcp": essp["code_hcp"], "geometry": essp.geometry,
     })
     e = gpd.GeoDataFrame(pd.concat([a, b], ignore_index=True), geometry="geometry", crs=f"EPSG:{SRID}")
+    # v2 : établissements des deux PDF ; v1 (--sans-pdf) : liste du Ministère et OpenStreetMap seuls
+    e, stats_pdf = integration_pdf.integrer(e) if avec_pdf else (e, {})
 
     doublons = e["id_source"][e["id_source"].duplicated()].tolist()
     if doublons:
@@ -111,8 +114,9 @@ def fusionner() -> tuple[gpd.GeoDataFrame, dict]:
     if (e.geometry.isna() | e.geometry.is_empty).any():
         raise RuntimeError("établissement sans géométrie")
 
-    stats = {"osm": len(a), "msps": len(b),
-             "msps_precision": b["precision_geom"].value_counts().to_dict(),
+    stats = {"osm": len(a), "msps": len(b), "pdf": stats_pdf,
+             "gmaps": int((e["source"] == "gmaps").sum()),
+             "msps_precision": e.loc[e["source"] == "msps", "precision_geom"].value_counts().to_dict(),
              "msps_inclus": int(essp["inclus_analyse"].astype(bool).sum())}
     return e, stats
 
@@ -155,7 +159,7 @@ def copier(cur, table, gdf, colonnes):
     return len(df)
 
 
-def charger(a, etab) -> dict:
+def charger(a, etab, v1: bool = False) -> dict:
     couches = {t: gpd.read_file(BASE_GPKG, layer=t) for t in TABLES if t != "etablissement"}
     couches["etablissement"] = etab
     # entiers nullables (pop_2024) : pas de « 123.0 » dans le COPY
@@ -165,6 +169,9 @@ def charger(a, etab) -> dict:
     with cx, cx.cursor() as cur:
         print("  schéma : sql/Schema.sql")
         cur.execute((SQL / "Schema.sql").read_text(encoding="utf-8"))
+        if v1:
+            # définition de la v1 : les médecins OpenStreetMap comptaient dans l'analyse
+            cur.execute("UPDATE sante.type_etablissement SET inclus_analyse = true WHERE code_type = 'medecin'")
         n = {}
         for t, cols in TABLES.items():
             n[t] = copier(cur, t, couches[t], cols)
@@ -294,12 +301,18 @@ def main():
     p.add_argument("--base", default=os.environ.get("PGDATABASE", "acces_soins"))
     p.add_argument("--gpkg-seulement", action="store_true", help="fusion dans le GeoPackage, sans PostGIS")
     p.add_argument("--sauvegarde", action="store_true", help="écrire donnees_propres/acces_soins.backup")
+    p.add_argument("--sans-pdf", action="store_true",
+                   help="reconstruit la base v1 (Ministère + OpenStreetMap, sans PDF) pour la comparaison de la Phase 4 ; "
+                        "ne touche ni au GeoPackage ni à la sauvegarde ni au rapport de la v2")
     a = p.parse_args()
 
     print("[fusion des établissements]")
-    etab, st = fusionner()
-    etab.to_file(BASE_GPKG, layer="etablissement_complet", driver="GPKG", engine="pyogrio")
-    print(f"  {st['osm']} OSM + {st['msps']} Ministère = {len(etab)} → couche etablissement_complet")
+    etab, st = fusionner(avec_pdf=not a.sans_pdf)
+    if not a.sans_pdf:
+        etab.to_file(BASE_GPKG, layer="etablissement_complet", driver="GPKG", engine="pyogrio")
+    print(f"  {st['osm']} OSM + {st['msps']} Ministère + {st['gmaps']} PDF = {len(etab)} "
+          "→ couche etablissement_complet")
+    print("  " + "\n  ".join(f"{k} : {v}" for k, v in st["pdf"].items()))
 
     md = ["# Rapport de fusion et d'import PostGIS", "",
           f"Exécuté le {datetime.now(timezone.utc):%Y-%m-%d %H:%M UTC} par `scripts/import_postgis.py`.", "",
@@ -308,10 +321,14 @@ def main():
           f"| OpenStreetMap (nettoyage.py) | {st['osm']} | osm |",
           f"| Ministère de la Santé 2022 (geocodage_essp.py) | {st['msps']} | " +
           ", ".join(f"{k} {v}" for k, v in st["msps_precision"].items()) + " |",
+          f"| PDF niveaux 1 à 3 (integration_pdf.py) | {st['gmaps']} | gmaps |",
           f"| **Total** (`etablissement_complet`) | **{len(etab)}** | |", "",
-          "Les centres de santé OSM (`centre_sante`) restent hors analyse (`inclus_analyse = false`) : "
-          "les soins primaires publics viennent de la liste du Ministère, ce qui évite de compter "
-          "deux fois le même centre. Seuls les établissements du Ministère **positionnés** sont "
+          "## Intégration des PDF", "",
+          "| Élément | Nombre |", "| --- | --- |",
+          *[f"| {k} | {v} |" for k, v in st["pdf"].items()], "",
+          "Détail : `corrections/pdf_appariements.csv` et `corrections/pdf_lignes_ecartees.csv`.", "",
+          "Les établissements OpenStreetMap ne participent plus au calcul. Les centres de santé publics "
+          "viennent de la liste du Ministère complétée par le PDF. Seuls les établissements **positionnés** sont "
           "chargés (la géométrie est obligatoire) ; ceux qui restent à positionner sont listés "
           "dans `corrections/a_positionner_essp.csv`."]
 
@@ -321,7 +338,7 @@ def main():
         print(f"[PostGIS] {a.user}@{a.host}:{a.port}/{a.base}")
         if creer_base_si_absente(a):
             print(f"  base {a.base} créée")
-        n = charger(a, etab)
+        n = charger(a, etab, v1=a.sans_pdf)
         print("[contrôles]")
         md += ["", "## Chargement PostGIS", "",
                f"Base `{a.base}`, schéma `sante`, créé par `sql/Schema.sql`. Chargement par `COPY`, "
@@ -329,7 +346,7 @@ def main():
                "établissements et pour le centre de chaque hexagone.", "", *controler(a, n)]
         print("[tests de contraintes]")
         md += ["", "## Tests de contraintes (`sql/TestContraintes.sql`)", "", *tests_contraintes(a)]
-        if a.sauvegarde:
+        if a.sauvegarde and not a.sans_pdf:
             print("[sauvegarde pg_dump]")
             s = sauvegarder(a)
             md += ["", "## Sauvegarde", "",

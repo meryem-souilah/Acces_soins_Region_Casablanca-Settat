@@ -20,6 +20,27 @@ Ajouter `--dry-run` à l'étape 1 pour une simulation (rapport sans écriture). 
 PostgreSQL : `--gpkg-seulement`. Avec base : définir `PGPASSWORD` (jamais en argument), puis
 `python scripts/import_postgis.py --base acces_soins --user postgres --sauvegarde`.
 
+## Listes d'établissements en PDF (30/11/2026)
+
+Les établissements du calcul viennent désormais de la liste du Ministère et de deux PDF géolocalisés
+(`../Phase_1_Acquisition_et_Collecte/donnees_brutes/sante_pdf/`, non versionnés ; relevés Google Maps et
+OpenStreetMap des 28-29/11/2026, non officiels).
+
+1. `python scripts/extraction_pdf.py` : tableaux des PDF vers `corrections/pdf_niveau1.csv` (2 391 lignes) et
+   `pdf_niveau2.csv` (182 lignes) ;
+2. `python scripts/import_postgis.py` : applique `integration_pdf.py` (nettoyage, fusion, niveaux).
+
+| Résultat | Nombre |
+| --- | --- |
+| Centres du Ministère repositionnés (dont positions approchées) | 67 (2) |
+| Centres publics ajoutés | 61 |
+| Hôpitaux et cliniques de niveau 2 / sites de niveau 3 | 165 / 4 |
+| Cabinets privés (hors calcul principal) | 2 151 |
+| Lignes écartées | 107 |
+
+Ces règles remplacent les « choix de modélisation » ci-dessous pour les établissements : les points
+OpenStreetMap restent en base mais hors calcul.
+
 ## Corrections manuelles (dossier `corrections/`)
 
 | Fichier | À faire | Pris en compte par |

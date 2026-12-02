@@ -1,6 +1,6 @@
 # Rapport de nettoyage
 
-Exécuté le 2026-11-19 20:32 UTC par `scripts/nettoyage.py` — étapes : communes, etablissements, routes, h3.
+Exécuté le 2026-12-02 21:44 UTC par `scripts/nettoyage.py` — étapes : communes, etablissements, routes, h3.
 
 Sortie : `donnees_propres/base_sante.gpkg`.
 

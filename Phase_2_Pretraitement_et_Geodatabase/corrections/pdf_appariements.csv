@@ -1,0 +1,68 @@
+﻿id_msps;nom_msps;id_pdf;nom_pdf;similarite;deplacement_m;ancienne_precision
+msps2022/1862;Zellaka;pdf1/pub/69;Centre de santé Zellaka;1.0;0;manuel
+msps2022/1853;Puget;pdf1/pub/51;Centre de santé Puget;1.0;0;manuel
+msps2022/1875;Pepiniere;pdf1/pub/50;Centre De Santé pépinière;1.0;0;manuel
+msps2022/1849;Ouhoud;pdf1/pub/47;Centre de santé Ouhoud;1.0;0;manuel
+msps2022/1892;Koudiat Ecole;pdf1/pub/41;Centre de santé koudiat école;1.0;0;manuel
+msps2022/1872;Korea;pdf1/pub/40;Centre De Santé Korea;1.0;0;manuel
+msps2022/1948;Hay Sadri;pdf1/pub/36;Centre de santé Hay Sadri;1.0;0;manuel
+msps2022/1860;Bin El Ouidan;pdf1/pub/24;Centre De Sante Bin El Ouidan;1.0;0;manuel
+msps2022/1874;Carlotti;pdf1/pub/26;Centre de Santé CARLOTTI;1.0;0;manuel
+msps2022/1903;El Fajr;pdf1/pub/81;Ctre de Santé El Fajr;1.0;0;manuel
+msps2022/1714;Ouled Malek;pdf1/pub/137;Centre de Santé Urbain Ouled Malek;1.0;0;manuel
+msps2022/1718;Ouled Salah;pdf1/pub/135;Centre de santé ouled salah;1.0;1;manuel
+msps2022/1914;Derb Elkheir;pdf1/pub/59;Centre de santé urbain Derb Elkheir;1.0;1;manuel
+msps2022/1613;Lambarkiyine;pdf1/pub/151;Centre de santé lambarkiyine;1.0;14;geocodage_lieu
+msps2022/1590;Hay Hassani;pdf1/pub/155;Centre de Santé Urbain Hay Hassani;1.0;16;geocodage_etablissement
+msps2022/1757;Od BOUZIRI;pdf1/pub/168;Centre de santé od.bouziri;1.0;18;manuel
+msps2022/1631;Essaada;pdf1/pub/195;Centre de Santé Urbain Essaada;1.0;24;manuel
+msps2022/1812;Atlas;pdf1/pub/171;Centre de Santé Urbain Atlas;1.0;25;manuel
+msps2022/1807;Smaala;pdf1/pub/175;centre santé Smaala;1.0;62;geocodage_etablissement
+msps2022/1859;Bousmara;pdf1/pub/25;Centre De Santé Bousmara;1.0;131;geocodage_etablissement
+msps2022/1769;M'garto;pdf1/pub/166;Centre de santé M'garto;1.0;164;geocodage_lieu
+msps2022/1683;Kasbah;pdf1/pub/110;Centre de Santé Urbain KASBAH;1.0;169;geocodage_etablissement
+msps2022/1879;La Villette;pdf1/pub/43;Centre De Sante La Villette;1.0;184;geocodage_lieu
+msps2022/1878;La Gare;pdf1/pub/42;Centre De Sante La Gare;1.0;193;geocodage_etablissement
+msps2022/1625;Azemmour;pdf1/pub/194;Centre de Santé Urbain Azemmour;1.0;204;geocodage_etablissement
+msps2022/1684;Bradaa;pdf1/pub/113;DISPENSAIRE BRADAA;1.0;263;geocodage_etablissement
+msps2022/1848;El Hank;pdf1/pub/75;Centre santé El hank;1.0;282;geocodage_lieu
+msps2022/1573;Mellila;pdf1/pub/207;Centre de santé rural 2 Mellila;1.0;327;geocodage_etablissement
+msps2022/1803;Ben Ahmed;pdf1/pub/167;Centre de Santé niveau 1 Ben Ahmed;1.0;347;geocodage_lieu
+msps2022/1713;Boujaadia;pdf1/pub/129;Centre de santé BOUJAADIA;1.0;375;geocodage_etablissement
+msps2022/1710;Bouskoura;pdf1/pub/130;centre de sante bouskoura;1.0;397;geocodage_lieu
+msps2022/1936;Cite Djemaa;pdf1/pub/28;Centre de santé cité djemaa;1.0;595;geocodage_etablissement
+msps2022/1813;Sidi Bennour;pdf1/pub/203;SANTRE DE SANTE SIDI BENNOUR;1.0;660;geocodage_etablissement
+msps2022/1884;Palmiers;pdf1/pub/49;Centre De Sante Palmiers;1.0;695;geocodage_etablissement
+msps2022/1565;Bouznika;pdf1/pub/205;Centre de santé Bouznika;1.0;862;geocodage_lieu
+msps2022/1861;My YOUSSEF;pdf1/pub/46;Centre De Sante My Youssef;1.0;864;manuel
+msps2022/1855;Villon;pdf1/pub/68;Centre De Santé Urbain Villon;1.0;1002;geocodage_lieu
+msps2022/1591;El Gara;pdf1/pub/153;Centre de santé urbain niveau 2 El Gara;1.0;1037;geocodage_etablissement
+msps2022/1926;Sidi Moumen;pdf1/pub/98;dispensaire Sidi Moumen;1.0;1049;geocodage_etablissement
+msps2022/1909;Les Cretes;pdf1/pub/64;centre de santé urbain niveau 1( les crêtes );1.0;1213;geocodage_etablissement
+msps2022/1877;Roches Noires;pdf1/pub/70;Centre de santé: CS Roches Noires;1.0;1619;geocodage_lieu
+msps2022/1954;Salmia (1);pdf1/pub/54;Centre de santé salmia 2;1.0;1673;geocodage_lieu
+msps2022/1911;Laayoune;pdf1/pub/62;Centre de santé urbain niveau 1 - LAAYOUNE;1.0;1683;geocodage_lieu
+msps2022/1890;Riad;pdf1/pub/52;Centre de santé Riad;1.0;1786;geocodage_etablissement
+msps2022/1913;Dakhla;pdf1/pub/29;Centre De Sante Dakhla;1.0;1929;geocodage_lieu
+msps2022/1680;Riad 3;pdf1/pub/120;Centre de santé rural niveau 1 Riad 2;1.0;2076;approx_commune
+msps2022/1919;Sidi Massoud;pdf1/pub/79;Centre Sante Sidimassoud;0.96;1;manuel
+msps2022/1900;Riad oulfa;pdf1/pub/53;centre de santé RIAD OUELFA;0.95;11;manuel
+msps2022/1918;Al adarissa;pdf1/pub/21;Centre de santé Aladarissa;0.95;98;geocodage_etablissement
+msps2022/1886;Beausite;pdf1/pub/23;Centre de sante beau-site;0.94;0;manuel
+msps2022/1840;Lghnadra;pdf1/pub/202;Centre de santé laghnadra;0.94;2;manuel
+msps2022/1896;Lissasfa II;pdf1/pub/76;Centre santé lisasfa;0.93;740;geocodage_lieu
+msps2022/1721;Ennassr 1;pdf1/pub/131;Centre de santé Ennasr;0.92;0;manuel
+msps2022/1699;Ba Hmad;pdf1/pub/107;Centre de santé bahmad;0.92;3221;approx_commune
+msps2022/1927;Ahl Logglam II;pdf1/pub/17;Centre De Sante Ahl Loghlam;0.91;1;manuel
+msps2022/1940;Derb Laadam;pdf1/pub/31;Centre de santé derb laadem;0.91;135;geocodage_lieu
+msps2022/1784;Oulad Fares;pdf1/pub/185;Dispensaire Ouled Fares;0.91;331;geocodage_lieu
+msps2022/1686;A.Harrouda;pdf1/pub/104;Centre De Sante Ain Harrouda;0.91;607;geocodage_lieu
+msps2022/1562;Hay Mohammadi;pdf1/pub/206;Centre de santé Hay Al Mohammadi;0.9;462;manuel
+msps2022/1851;Badre;pdf1/pub/57;Centre de Santé Urbain Badr;0.89;0;manuel
+msps2022/1607;Lahsasna;pdf1/pub/150;Centre de santé lahssassna;0.89;6566;geocodage_lieu
+msps2022/1917;Al moustakbal;pdf1/pub/34;Centre de Santé Elmoustakbal;0.88;0;manuel
+msps2022/1932;Attacharouk;pdf1/pub/67;Centre de santé urbain tacharok niveau 1;0.84;0;manuel
+msps2022/1962;Albaraka;pdf1/pub/74;Centre santé EL BARAKA;0.82;0;manuel
+msps2022/1887;Cite Mohammadi (Saada);pdf1/pub/58;Centre de santé urbain cité Mohammadi;0.82;0;manuel
+msps2022/1959;Baladia;pdf1/pub/18;Centre de santé Al Baladia;0.82;312;geocodage_lieu
+msps2022/1899;Azhari;pdf1/pub/73;Centre santé al azhari;0.8;0;manuel

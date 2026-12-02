@@ -153,7 +153,7 @@ SELECT code_niveau, seuil_acces_min, source_norme FROM sante.niveau_soin WHERE c
 ROLLBACK;
 
 
--- Test 15 : la source n'accepte que 'msps' ou 'osm'
+-- Test 15 : la source n'accepte que 'msps', 'osm' ou 'gmaps'
 
 BEGIN;
 INSERT INTO sante.province VALUES ('P_TEST', 'Province test', 'province',

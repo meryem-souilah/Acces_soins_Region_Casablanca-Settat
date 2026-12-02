@@ -97,9 +97,9 @@ CREATE TABLE etablissement (
     id_noeud        bigint
         REFERENCES noeud (id_noeud) ON DELETE SET NULL,
     geom            geometry(Point, 26191) NOT NULL,
-    CONSTRAINT etab_source         CHECK (source IN ('msps', 'osm')),
+    CONSTRAINT etab_source         CHECK (source IN ('msps', 'osm', 'gmaps')),
     CONSTRAINT etab_precision_geom CHECK (precision_geom IN
-        ('osm', 'geocodage_etablissement', 'geocodage_lieu', 'approx_commune', 'manuel')),
+        ('osm', 'geocodage_etablissement', 'geocodage_lieu', 'approx_commune', 'manuel', 'gmaps')),
 
     CONSTRAINT etab_precision_source CHECK ((source = 'osm') = (precision_geom = 'osm')),
     CONSTRAINT etab_niveau_source  CHECK (niveau_source IN ('defaut_type', 'relecture')),
@@ -164,8 +164,11 @@ INSERT INTO type_etablissement (code_type, libelle, tags_osm, milieu, inclus_ana
     ('hopital',      'Hôpital',                       'amenity=hospital ; healthcare=hospital',      NULL, true,  2),
     ('clinique',     'Clinique',                      'amenity=clinic ; healthcare=clinic',          NULL, true,  2),
     ('centre_sante', 'Centre de santé (OSM)',         'healthcare=centre ; nom « centre de santé »', NULL, false, 1),
-    -- Cabinet médical : niveau 1 « soins de proximité » comme le prévoit le cadrage (Phase 0)
-    ('medecin',      'Cabinet médical',               'amenity=doctors ; healthcare=doctor',         NULL, true,  1),
+    -- Cabinet médical : niveau 1, mais hors du calcul principal (public seul) ; comparaison en Phase 3
+    ('medecin',      'Cabinet médical',               'amenity=doctors ; healthcare=doctor',         NULL, false, 1),
+    ('centre_public','Centre de santé ou dispensaire (hors liste du Ministère)', NULL,               NULL, true,  1),
+    ('specialise',   'Établissement spécialisé écarté (psychiatrie, esthétique, fertilité…)', NULL,  NULL, false, 2),
+    ('osm_remplace', 'Hôpital ou clinique OSM remplacé par la liste de référence', NULL,             NULL, false, 1),
     ('dentiste',     'Cabinet dentaire',              'amenity=dentist ; healthcare=dentist',        NULL, false, 1),
     ('pharmacie',    'Pharmacie',                     'amenity=pharmacy ; healthcare=pharmacy',      NULL, false, 1),
     ('autre',        'Autre / non classé',            'tout autre tag healthcare (laboratoire, kiné…)', NULL, false, 1);
@@ -177,7 +180,7 @@ COMMENT ON TABLE province            IS 'Provinces et préfectures de la région
 COMMENT ON TABLE commune             IS 'Communes HCP (COD-AB, HDX) de la région Casablanca-Settat';
 COMMENT ON TABLE niveau_soin         IS 'Niveaux de soin et paramètres de l''analyse. Couverture stricte : un établissement ne couvre que son niveau';
 COMMENT ON TABLE type_etablissement  IS 'Catégories du Ministère (CSU, CSR, DR…) et types déduits des tags OSM, avec le niveau par défaut';
-COMMENT ON TABLE etablissement       IS 'Établissements de santé : liste du Ministère de la Santé (2022) et OpenStreetMap';
+COMMENT ON TABLE etablissement       IS 'Établissements de santé : liste du Ministère (2022), listes PDF géolocalisées (11/2026) et OpenStreetMap';
 COMMENT ON TABLE maille_h3           IS 'Hexagones H3 de résolution 8 avec la population WorldPop 2020';
 COMMENT ON TABLE noeud               IS 'Nœuds du réseau routier OSM';
 COMMENT ON TABLE troncon             IS 'Tronçons du réseau routier OSM entre deux nœuds';

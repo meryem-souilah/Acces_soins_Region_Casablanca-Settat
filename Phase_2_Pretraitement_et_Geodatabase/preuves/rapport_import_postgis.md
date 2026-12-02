@@ -1,16 +1,34 @@
 # Rapport de fusion et d'import PostGIS
 
-Exécuté le 2026-11-19 20:32 UTC par `scripts/import_postgis.py`.
+Exécuté le 2026-12-02 21:55 UTC par `scripts/import_postgis.py`.
 
 ## Fusion des établissements
 
 | Source | Établissements | Origine de la position |
 | --- | --- | --- |
 | OpenStreetMap (nettoyage.py) | 1571 | osm |
-| Ministère de la Santé 2022 (geocodage_essp.py) | 404 | geocodage_lieu 123, manuel 122, approx_commune 93, geocodage_etablissement 66 |
-| **Total** (`etablissement_complet`) | **1975** | |
+| Ministère de la Santé 2022 (geocodage_essp.py) | 404 | geocodage_lieu 105, manuel 92, approx_commune 91, gmaps 67, geocodage_etablissement 49 |
+| PDF niveaux 1 à 3 (integration_pdf.py) | 2399 | gmaps |
+| **Total** (`etablissement_complet`) | **4374** | |
 
-Les centres de santé OSM (`centre_sante`) restent hors analyse (`inclus_analyse = false`) : les soins primaires publics viennent de la liste du Ministère, ce qui évite de compter deux fois le même centre. Seuls les établissements du Ministère **positionnés** sont chargés (la géométrie est obligatoire) ; ceux qui restent à positionner sont listés dans `corrections/a_positionner_essp.csv`.
+## Intégration des PDF
+
+| Élément | Nombre |
+| --- | --- |
+| centres Ministère repositionnés | 67 |
+| dont anciennes positions approchées | 2 |
+| centres publics ajoutés | 61 |
+| publics hors calcul (spécialisés) | 5 |
+| cabinets (hors calcul principal) | 2151 |
+| hôpitaux et cliniques niveau 2 | 165 |
+| sites de niveau 3 | 4 |
+| psychiatrie, esthétique, fertilité (hors calcul) | 13 |
+| hôpitaux et cliniques OSM remplacés | 136 |
+| lignes des PDF écartées | 107 |
+
+Détail : `corrections/pdf_appariements.csv` et `corrections/pdf_lignes_ecartees.csv`.
+
+Les établissements OpenStreetMap ne participent plus au calcul. Les centres de santé publics viennent de la liste du Ministère complétée par le PDF. Seuls les établissements **positionnés** sont chargés (la géométrie est obligatoire) ; ceux qui restent à positionner sont listés dans `corrections/a_positionner_essp.csv`.
 
 ## Chargement PostGIS
 
@@ -22,7 +40,7 @@ Base `acces_soins`, schéma `sante`, créé par `sql/Schema.sql`. Chargement par
 | commune | 153 | 153 | 26191 | 0 |
 | noeud | 228054 | 228054 | 26191 | 0 |
 | troncon | 316012 | 316012 | 26191 | 0 |
-| etablissement | 1975 | 1975 | 26191 | 0 |
+| etablissement | 4374 | 4374 | 26191 | 0 |
 | maille_h3 | 25432 | 25432 | 26191 | 0 |
 
 | Contrôle | Valeur |
@@ -40,12 +58,14 @@ Base `acces_soins`, schéma `sante`, créé par `sql/Schema.sql`. Chargement par
 
 | Source | Niveau | Inclus dans l'analyse | Nombre |
 | --- | --- | --- | --- |
+| gmaps | 1 | non | 2151 |
+| gmaps | 1 | oui | 61 |
+| gmaps | 2 | non | 18 |
+| gmaps | 2 | oui | 165 |
+| gmaps | 3 | oui | 4 |
 | msps | 1 | non | 31 |
 | msps | 1 | oui | 373 |
-| osm | 1 | non | 1377 |
-| osm | 1 | oui | 58 |
-| osm | 2 | oui | 131 |
-| osm | 3 | oui | 5 |
+| osm | 1 | non | 1571 |
 
 ## Tests de contraintes (`sql/TestContraintes.sql`)
 
@@ -67,7 +87,7 @@ Base `acces_soins`, schéma `sante`, créé par `sql/Schema.sql`. Chargement par
 | 12 | un établissement de la source n'est importé qu'une fois (id_source unique) | refusé | ✅ refusé | ERREUR:  la valeur d'une clé dupliquée rompt la contrainte unique « etablissement_id_source_key » |
 | 13 | corriger un niveau à la relecture | accepté | ✅ accepté |  |
 | 14 | un seuil avec sa source | accepté | ✅ accepté |  |
-| 15 | la source n'accepte que 'msps' ou 'osm' | refusé | ✅ refusé | ERREUR:  la nouvelle ligne de la relation « etablissement » viole la contrainte de vérification « etab_source  |
+| 15 | la source n'accepte que 'msps', 'osm' ou 'gmaps' | refusé | ✅ refusé | ERREUR:  la nouvelle ligne de la relation « etablissement » viole la contrainte de vérification « etab_source  |
 | 16 | precision_geom n'accepte que les valeurs prévues | refusé | ✅ refusé | ERREUR:  la nouvelle ligne de la relation « etablissement » viole la contrainte de vérification « etab_precisi |
 | 17 | une ligne du Ministère ne peut pas avoir une position « osm » | refusé | ✅ refusé | ERREUR:  la nouvelle ligne de la relation « etablissement » viole la contrainte de vérification « etab_precisi |
 | 18 | le milieu d'un type est 'urbain' ou 'rural' | refusé | ✅ refusé | ERREUR:  la nouvelle ligne de la relation « type_etablissement » viole la contrainte de vérification « type_mi |

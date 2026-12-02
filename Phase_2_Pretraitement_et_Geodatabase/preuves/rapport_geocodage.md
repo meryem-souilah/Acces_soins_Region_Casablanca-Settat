@@ -1,6 +1,6 @@
 # Rapport de géocodage des établissements de soins de santé primaires
 
-Exécuté le 2026-11-18 15:28 UTC par `scripts/geocodage_essp.py`. Requêtes Nominatim envoyées : 0 (les autres réponses viennent du cache).
+Exécuté le 2026-12-02 21:44 UTC par `scripts/geocodage_essp.py`. Requêtes Nominatim envoyées : 0 (les autres réponses viennent du cache).
 
 ## Rattachement aux communes HCP
 
