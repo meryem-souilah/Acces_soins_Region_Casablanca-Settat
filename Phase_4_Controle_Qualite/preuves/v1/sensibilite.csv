@@ -1,0 +1,6 @@
+﻿code;famille;variante;scenario;seuil_min;etab_avant;etab_apres;couverture_avant_pct;couverture_apres_pct;pop_qui_perd_la_couverture
+N1_APPROX;POSITION;sans les centres en position approchée;Niveau 1, 30 min à pied;30;431;350;66.6;64.8;141953
+N1_AJOUTES;N1;sans les centres ajoutés depuis le PDF;Niveau 1, 30 min à pied;30;431;431;66.6;66.6;0
+N2_UNE_SOURCE;N2;sans les établissements connus par une seule source;Niveau 2, 15 min en voiture;15;131;131;82.1;82.1;0
+N2_UNE_SOURCE;N2;sans les établissements connus par une seule source;Niveau 2, 30 min en voiture;30;131;131;93.7;93.7;0
+N2_UNE_SOURCE;N2;sans les établissements connus par une seule source;Niveau 2, 45 min en voiture;45;131;131;98.7;98.7;0

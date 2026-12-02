@@ -1,0 +1,138 @@
+﻿controle;table;attribut;groupe;total;manquants;taux_remplissage_pct
+colonne;commune;code_hcp;toutes;153;0;100.0
+colonne;commune;nom;toutes;153;0;100.0
+colonne;commune;pop_2024;toutes;153;0;100.0
+colonne;commune;code_province;toutes;153;0;100.0
+colonne;commune;geom;toutes;153;0;100.0
+colonne;etablissement;id_etab;toutes;1975;0;100.0
+colonne;etablissement;id_source;toutes;1975;0;100.0
+colonne;etablissement;source;toutes;1975;0;100.0
+colonne;etablissement;nom;toutes;1975;125;93.7
+colonne;etablissement;secteur;toutes;1975;1555;21.3
+colonne;etablissement;code_type;toutes;1975;0;100.0
+colonne;etablissement;code_niveau;toutes;1975;0;100.0
+colonne;etablissement;niveau_source;toutes;1975;0;100.0
+colonne;etablissement;precision_geom;toutes;1975;0;100.0
+colonne;etablissement;code_hcp;toutes;1975;0;100.0
+colonne;etablissement;id_noeud;toutes;1975;0;100.0
+colonne;etablissement;geom;toutes;1975;0;100.0
+colonne;etablissement;id_noeud_pieton;toutes;1975;0;100.0
+colonne;feature_h3;h3_index;toutes;7290;0;100.0
+colonne;feature_h3;code_province;toutes;7290;0;100.0
+colonne;feature_h3;bloc_h3_r5;toutes;7290;0;100.0
+colonne;feature_h3;pop_2024;toutes;7290;0;100.0
+colonne;feature_h3;temps_min;toutes;7290;0;100.0
+colonne;feature_h3;hors_norme;toutes;7290;0;100.0
+colonne;feature_h3;log_pop;toutes;7290;0;100.0
+colonne;feature_h3;log_pop_k1;toutes;7290;0;100.0
+colonne;feature_h3;log_pop_k2;toutes;7290;0;100.0
+colonne;feature_h3;urbaine;toutes;7290;0;100.0
+colonne;feature_h3;log_pop_commune;toutes;7290;0;100.0
+colonne;feature_h3;log_densite_commune;toutes;7290;0;100.0
+colonne;feature_h3;long_route_km;toutes;7290;0;100.0
+colonne;feature_h3;part_piste;toutes;7290;0;100.0
+colonne;feature_h3;nb_noeuds;toutes;7290;0;100.0
+colonne;feature_h3;vitesse_moy;toutes;7290;0;100.0
+colonne;feature_h3;dist_route_principale_m;toutes;7290;0;100.0
+colonne;feature_h3;dist_ville_m;toutes;7290;0;100.0
+colonne;feature_h3;part_residentielle;toutes;7290;0;100.0
+colonne;feature_h3;nuisance_pct;toutes;7290;0;100.0
+colonne;feature_h3;pres_grand_axe;toutes;7290;0;100.0
+colonne;feature_h3;log_nb_batiments;toutes;7290;0;100.0
+colonne;feature_h3;part_batie;toutes;7290;0;100.0
+colonne;feature_h3;log_batiments_k1;toutes;7290;0;100.0
+colonne;feature_h3;log_services;toutes;7290;0;100.0
+colonne;feature_h3;log_services_k1;toutes;7290;0;100.0
+colonne;feature_h3;long_chemin_pieton_km;toutes;7290;0;100.0
+colonne;maille_h3;h3_index;toutes;25432;0;100.0
+colonne;maille_h3;resolution;toutes;25432;0;100.0
+colonne;maille_h3;population;toutes;25432;0;100.0
+colonne;maille_h3;code_hcp;toutes;25432;0;100.0
+colonne;maille_h3;id_noeud;toutes;25432;0;100.0
+colonne;maille_h3;geom;toutes;25432;0;100.0
+colonne;maille_h3;id_noeud_pieton;toutes;25432;0;100.0
+colonne;niveau_soin;code_niveau;toutes;3;0;100.0
+colonne;niveau_soin;libelle;toutes;3;0;100.0
+colonne;niveau_soin;seuil_acces_min;toutes;3;2;33.3
+colonne;niveau_soin;pop_cible_par_etab;toutes;3;1;66.7
+colonne;niveau_soin;source_norme;toutes;3;0;100.0
+colonne;niveau_soin;couvre_niveaux_inferieurs;toutes;3;0;100.0
+colonne;noeud;id_noeud;toutes;228054;0;100.0
+colonne;noeud;geom;toutes;228054;0;100.0
+colonne;prediction_h3;h3_index;toutes;7290;0;100.0
+colonne;prediction_h3;id_modele;toutes;7290;0;100.0
+colonne;prediction_h3;jeu;toutes;7290;0;100.0
+colonne;prediction_h3;classe_reelle;toutes;7290;0;100.0
+colonne;prediction_h3;classe_predite;toutes;7290;0;100.0
+colonne;prediction_h3;probabilite;toutes;7290;0;100.0
+colonne;prediction_h3;erreur;toutes;7290;0;100.0
+colonne;prediction_h3;geom;toutes;7290;0;100.0
+colonne;province;code_province;toutes;9;0;100.0
+colonne;province;nom;toutes;9;0;100.0
+colonne;province;type_province;toutes;9;0;100.0
+colonne;province;geom;toutes;9;0;100.0
+colonne;temps_acces;h3_index;toutes;152572;0;100.0
+colonne;temps_acces;code_niveau;toutes;152572;0;100.0
+colonne;temps_acces;mode;toutes;152572;0;100.0
+colonne;temps_acces;couverture;toutes;152572;0;100.0
+colonne;temps_acces;temps_min;toutes;152572;0;100.0
+colonne;temps_acces;id_etab;toutes;152572;0;100.0
+colonne;troncon;id_troncon;toutes;316012;0;100.0
+colonne;troncon;type_voie;toutes;316012;0;100.0
+colonne;troncon;longueur_m;toutes;316012;0;100.0
+colonne;troncon;vitesse_kmh;toutes;316012;0;100.0
+colonne;troncon;sens_unique;toutes;316012;0;100.0
+colonne;troncon;noeud_depart;toutes;316012;0;100.0
+colonne;troncon;noeud_arrivee;toutes;316012;0;100.0
+colonne;troncon;geom;toutes;316012;0;100.0
+colonne;type_etablissement;code_type;toutes;15;0;100.0
+colonne;type_etablissement;libelle;toutes;15;0;100.0
+colonne;type_etablissement;tags_osm;toutes;15;8;46.7
+colonne;type_etablissement;milieu;toutes;15;10;33.3
+colonne;type_etablissement;inclus_analyse;toutes;15;0;100.0
+colonne;type_etablissement;niveau_defaut;toutes;15;0;100.0
+métier;etablissement;nom;msps / CDTMR;17;0;100.0
+métier;etablissement;secteur;msps / CDTMR;17;0;100.0
+métier;etablissement;position_precise;msps / CDTMR;17;5;70.6
+métier;etablissement;nom;msps / CRSR;8;0;100.0
+métier;etablissement;secteur;msps / CRSR;8;0;100.0
+métier;etablissement;position_precise;msps / CRSR;8;3;62.5
+métier;etablissement;nom;msps / CSR-1;109;0;100.0
+métier;etablissement;secteur;msps / CSR-1;109;0;100.0
+métier;etablissement;position_precise;msps / CSR-1;109;27;75.2
+métier;etablissement;nom;msps / CSR-2;23;0;100.0
+métier;etablissement;secteur;msps / CSR-2;23;0;100.0
+métier;etablissement;position_precise;msps / CSR-2;23;3;87.0
+métier;etablissement;nom;msps / CSU-1;145;0;100.0
+métier;etablissement;secteur;msps / CSU-1;145;0;100.0
+métier;etablissement;position_precise;msps / CSU-1;145;13;91.0
+métier;etablissement;nom;msps / CSU-2;49;0;100.0
+métier;etablissement;secteur;msps / CSU-2;49;0;100.0
+métier;etablissement;position_precise;msps / CSU-2;49;3;93.9
+métier;etablissement;nom;msps / DR;47;0;100.0
+métier;etablissement;secteur;msps / DR;47;0;100.0
+métier;etablissement;position_precise;msps / DR;47;35;25.5
+métier;etablissement;nom;msps / LSP;6;0;100.0
+métier;etablissement;secteur;msps / LSP;6;0;100.0
+métier;etablissement;position_precise;msps / LSP;6;4;33.3
+métier;etablissement;nom;osm / autre;62;1;98.4
+métier;etablissement;secteur;osm / autre;62;62;0.0
+métier;etablissement;position_precise;osm / autre;62;0;100.0
+métier;etablissement;nom;osm / centre_sante;9;0;100.0
+métier;etablissement;secteur;osm / centre_sante;9;9;0.0
+métier;etablissement;position_precise;osm / centre_sante;9;0;100.0
+métier;etablissement;nom;osm / clinique;85;7;91.8
+métier;etablissement;secteur;osm / clinique;85;74;12.9
+métier;etablissement;position_precise;osm / clinique;85;0;100.0
+métier;etablissement;nom;osm / dentiste;61;6;90.2
+métier;etablissement;secteur;osm / dentiste;61;61;0.0
+métier;etablissement;position_precise;osm / dentiste;61;0;100.0
+métier;etablissement;nom;osm / hopital;51;14;72.5
+métier;etablissement;secteur;osm / hopital;51;46;9.8
+métier;etablissement;position_precise;osm / hopital;51;0;100.0
+métier;etablissement;nom;osm / medecin;58;4;93.1
+métier;etablissement;secteur;osm / medecin;58;58;0.0
+métier;etablissement;position_precise;osm / medecin;58;0;100.0
+métier;etablissement;nom;osm / pharmacie;1245;93;92.5
+métier;etablissement;secteur;osm / pharmacie;1245;1245;0.0
+métier;etablissement;position_precise;osm / pharmacie;1245;0;100.0

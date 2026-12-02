@@ -1,0 +1,22 @@
+﻿code;dimension;regle;gravite;infractions;statut
+G01;géométrie;Géométrie invalide ou hors EPSG:26191;bloquante;0;conforme
+G02;géométrie;Établissement à plus de 500 m de sa commune déclarée;bloquante;0;conforme
+G03;géométrie;Établissement hors du polygone de sa commune (tolérance de 500 m);mineure;6;à relire
+G04;géométrie;Longueur du tronçon différente de sa géométrie (> 1 % et > 1 m);mineure;0;conforme
+P01;population;Somme des communes différente du total régional HCP;bloquante;0;conforme
+P02;population;Population recalée des hexagones différente du RGPH (> 10 hab. par commune);bloquante;0;conforme
+P03;population;Commune où WorldPop et RGPH divergent de plus d'un facteur 1,5;majeure;27;à relire
+E01;établissements;Niveau différent du niveau du type sans relecture documentée;bloquante;0;conforme
+E02;établissements;Centres du Ministère distincts empilés sur le même point (< 1 m);majeure;64;à relire
+E03;établissements;Centre inclus dans l'analyse avec une position approchée (approx_commune);majeure;79;à relire
+E04;établissements;Type rural du Ministère placé dans une commune urbaine;mineure;5;à relire
+E05;établissements;Doublon probable : même nom et même niveau à moins de 250 m;mineure;1;à relire
+E06;établissements;Même nom classé à deux niveaux de soins différents;majeure;0;conforme
+E07;établissements;Hôpital ou clinique de niveau 2 ou 3 sans nom (niveau invérifiable);majeure;0;conforme
+E09;établissements;Établissement inclus à plus de 500 m du réseau routier;mineure;8;à relire
+R01;réseau;Vitesse de tronçon hors de l'intervalle 5-130 km/h;bloquante;0;conforme
+A01;accessibilité;Hexagone habité sans temps d'accès à pied au niveau 1;majeure;0;conforme
+A02;accessibilité;Couverture non stricte plus lente que la couverture stricte;bloquante;0;conforme
+A03;accessibilité;Temps d'accès attribué à un établissement d'un autre niveau;bloquante;0;conforme
+M01;modèle;Cible du modèle différente du temps d'accès calculé;bloquante;0;conforme
+M02;modèle;Hexagone avec variables sans prédiction (ou l'inverse);bloquante;0;conforme

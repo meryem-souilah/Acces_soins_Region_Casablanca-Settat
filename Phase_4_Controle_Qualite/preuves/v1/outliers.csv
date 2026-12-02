@@ -1,0 +1,37 @@
+﻿indicateur;id;libelle;valeur;unite;mediane;z_robuste;population;effectif_controle
+commune : WorldPop 2020 / RGPH 2024;06.117.01.09;Had Soualem;0.43;ratio;1.0;-3.5;74762;153
+commune : WorldPop 2020 / RGPH 2024;06.461.01.13;Ouled M'Rah;2.89;ratio;1.0;4.4;8027;153
+commune : WorldPop 2020 / RGPH 2024;06.371.01.03;Aïn Harrouda;3.87;ratio;1.0;5.7;60804;153
+commune : WorldPop 2020 / RGPH 2024;06.111.03.17;Rdadna Oulad Malek;0.05;ratio;1.0;-12.7;4170;153
+commune : WorldPop 2020 / RGPH 2024;06.461.11.29;Sidi Abdelkrim;0.28;ratio;1.0;-5.3;13759;153
+commune : WorldPop 2020 / RGPH 2024;06.141.01.81;Méchouar de Casablanca;3.27;ratio;1.0;4.9;2101;153
+commune : WorldPop 2020 / RGPH 2024;06.355.01.01;Lahraouyine;3.03;ratio;1.0;4.6;87977;153
+commune : WorldPop 2020 / RGPH 2024;06.111.03.01;Ahlaf;0.42;ratio;1.0;-3.6;12116;153
+commune : densité de population;06.181.01.05;Bir Jdid;5177.54;hab./km²;102.67;4.6;30247;153
+commune : densité de population;06.117.01.09;Had Soualem;4224.07;hab./km²;102.67;4.4;74762;153
+commune : densité de population;06.355.01.03;Médiouna;6809.19;hab./km²;102.67;4.9;29972;153
+commune : densité de population;06.467.01.07;Sidi Bennour;5290.19;hab./km²;102.67;4.6;56201;153
+commune : densité de population;06.117.01.05;Deroua;7024.33;hab./km²;102.67;5.0;96619;153
+commune : densité de population;06.461.01.01;Ben Ahmed;2248.79;hab./km²;102.67;3.6;33469;153
+commune : densité de population;06.141.01.81;Méchouar de Casablanca;4979.46;hab./km²;102.67;4.6;2101;153
+commune : densité de population;06.141.01.0;Casablanca;14885.82;hab./km²;102.67;5.8;3215935;153
+commune : densité de population;06.385.01.02;Dar Bouazza;6763.56;hab./km²;102.67;4.9;302970;153
+commune : densité de population;06.117.01.07;El Gara;2276.52;hab./km²;102.67;3.6;20467;153
+commune : densité de population;06.355.01.01;Lahraouyine;5347.46;hab./km²;102.67;4.6;87977;153
+commune : densité de population;06.355.01.05;Tit Mellil;5021.04;hab./km²;102.67;4.6;56019;153
+commune : densité de population;06.371.01.01;Mohammédia;5554.33;hab./km²;102.67;4.7;194358;153
+commune : densité de population;06.117.01.03;Berrechid;5585.98;hab./km²;102.67;4.7;168687;153
+commune : densité de population;06.181.01.03;El Jadida;7939.71;hab./km²;102.67;5.1;237464;153
+commune : densité de population;06.181.01.01;Azemmour;9479.04;hab./km²;102.67;5.3;42098;153
+commune : densité de population;06.461.01.15;Settat;3139.71;hab./km²;102.67;4.0;171556;153
+commune urbaine : habitants par centre public;06.141.01.81;Méchouar de Casablanca;2101.0;hab./centre;27512.5;-4.9;2101;36
+hexagone : distance au réseau routier;88398c1a61fffff;Oulad Fares El Halla;5107.68;m;193.08;3.7;179.77403945625503;7290
+établissement : distance au réseau routier;msps2022/1745;Mellita;577.29;m;33.42;3.8;;567
+établissement : distance au réseau routier;msps2022/1574;Toualaa;735.98;m;33.42;4.1;;567
+établissement : distance au réseau routier;msps2022/1651;Boucedra;489.87;m;33.42;3.6;;567
+établissement : distance au réseau routier;msps2022/1731;Od GHALEM;566.14;m;33.42;3.7;;567
+établissement : distance au réseau routier;msps2022/1725;El Harcha;970.51;m;33.42;4.5;;567
+établissement : distance au réseau routier;msps2022/1663;Lagaamsa;523.31;m;33.42;3.6;;567
+établissement : distance au réseau routier;msps2022/1633;Tnine Chtouka;523.31;m;33.42;3.6;;567
+établissement : distance au réseau routier;msps2022/1756;Souakka;2744.18;m;33.42;5.8;;567
+établissement : distance au réseau routier;msps2022/1831;Mtal;705.04;m;33.42;4.0;;567
