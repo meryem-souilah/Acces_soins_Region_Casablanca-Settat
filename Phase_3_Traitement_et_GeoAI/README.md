@@ -2,243 +2,498 @@
 
 Projet **Géodata appliquée** · Accès aux soins, région Casablanca-Settat · CRS unique **EPSG:26191**.
 
-> **Défi** : où implanter quel type d'offre de soins pour maximiser la population couverte dans le temps
-> d'accès adapté à chaque niveau ?
+> **Question** : quelles zones de la région sont mal desservies en établissements de soins, compte tenu du
+> temps d'accès ?
 
-Cette phase transforme la géodatabase de la Phase 2 en mesures d'accessibilité conformes aux règles
-officielles, puis entraîne et évalue un modèle Geo-AI qui reconnaît les territoires hors norme d'accès au
-premier recours. Tous les résultats sont écrits dans PostGIS (schéma `sante`), avec leurs métadonnées.
+La phase répond en deux temps, à ne pas confondre :
 
----
+| | Calcul des temps d'accès | Geo-AI (partie B) |
+| --- | --- | --- |
+| Question | **Où** sont les zones mal desservies ? | Le **contexte** d'un territoire permet-il de les reconnaître ? |
+| Méthode | plus court chemin sur le réseau | apprentissage supervisé |
+| Connaît la position des centres | oui | **non**, volontairement |
+| Résultat | liste et carte officielles | modèle, facteurs associés, limites |
 
-## 1. Règles métier : le référentiel
+## Sommaire
 
-Les règles viennent du *Référentiel de programmation des équipements publics et privés d'intérêt général*
-(2016), chapitre 2 « Les équipements de santé », p. 39-41 et récapitulatif p. 79
-([`references/referentiel_EPPIG_2016_sante_uniquement.pdf`](references/referentiel_EPPIG_2016_sante_uniquement.pdf)).
-Elles sont stockées comme données dans la table `norme_referentiel`, sans interprétation.
-
-| Équipement | Niveau | Seuil de population | Accessibilité | Usage dans le traitement |
-| --- | --- | --- | --- | --- |
-| Centre de santé urbain CSU-1 / CSU-2 | 1 | 25 000 / 50 000 hab. | **2,3 km / 30 min** | tampon réglementaire de 2,3 km ; temps à pied ≤ 30 min ; 1 CSU pour 25 000 hab. en commune urbaine |
-| Hôpital de proximité | 2 | 70 000 hab. | non fixée | contrôle par province |
-| Centre hospitalier provincial (CHP) | 2 | 200 000 hab. | non fixée | contrôle par province |
-| Centre hospitalier régional (CHR) | 3 | un par région | non fixée | contrôle régional |
-| Critères de localisation (p. 39) | — | — | — | zones d'exclusion et de proximité (§ 3.2) |
-
-**Le référentiel ne fixe un temps d'accès que pour le premier recours.** Pour les hôpitaux, il raisonne en
-population desservie. Les seuils de 15, 30 et 45 min en voiture des niveaux 2 et 3 sont donc des
-**hypothèses** issues du cadrage (Phase 0), signalées comme telles (`scenario_acces.normatif = false`).
+- **Partie A — Zones mal desservies** : [résultats](#a1-résultats), [référentiel](#a2-règles-métier),
+  [chaîne de traitement](#a3-chaîne-de-traitement), [accessibilité](#a4-choix-de-laccessibilité),
+  [zones](#a5-définition-des-zones)
+- **Partie B — Geo-AI** : [objectif](#b1-objectif), [données et cible](#b2-données-et-cible),
+  [variables](#b3-les-21-variables), [découpage](#b4-découpage-entraînement--test),
+  [modèles](#b5-les-six-modèles), [entraînement](#b6-entraînement-pas-à-pas), [métriques](#b7-métriques),
+  [résultats](#b8-résultats), [interprétation](#b9-ce-que-le-modèle-a-appris), [contrôles](#b10-contrôles),
+  [sorties](#b11-sorties-et-réutilisation), [limites](#b12-limites-du-modèle),
+  [pistes](#b13-pistes-damélioration)
+- [Limites générales](#limites-générales) · [Note technique](#note-technique-windows)
 
 ---
 
-## 2. Chaîne de traitement
+# Partie A — Zones mal desservies
 
-À lancer depuis ce dossier, après la Phase 2 (base `acces_soins` chargée), avec le Python de l'environnement
-`geodata-sante` :
+## A1. Résultats
+
+**2 443 230 habitants (31,8 %)** sont à plus de 30 min à pied d'un établissement de premier recours
+**public** (centre de santé ou dispensaire). Détail : [`rapport_zones.md`](preuves/rapport_zones.md),
+[`carte_zones_mal_desservies.png`](preuves/carte_zones_mal_desservies.png). Exécution du 30/11/2026.
+
+| Situation | Habitants | Part |
+| --- | --- | --- |
+| 30 à 60 min à pied | 1 521 714 | 19,8 % |
+| 60 à 120 min | 775 209 | 10,1 % |
+| plus de 120 min | 146 308 | 1,9 % |
+| mal desservis **et** à plus de 15 min en voiture | 75 656 | 1,0 % |
+| à plus de 30 min en voiture d'un hôpital ou d'une clinique | 415 019 | 5,4 % |
+| desservis seulement grâce à un centre en position approchée | 131 183 | 1,7 % |
+| *comparaison : mal desservis même en comptant les cabinets privés* | *1 704 706* | *22,2 %* |
+
+- Parts les plus élevées : Sidi Bennour (65,9 %), Benslimane (58,3 %), El Jadida (51,0 %), Settat (49,3 %).
+- Nombres les plus élevés : El Jadida (465 895) et Settat (321 440).
+- Premières communes prioritaires : Moulay Abdellah Amghar, Bouskoura, Casablanca, Chtouka, Saniat Berguig.
+- Le déficit est surtout un déficit **à pied** : en voiture, 99 % des habitants atteignent le premier
+  recours en 15 min.
+
+## A2. Règles métier
+
+*Référentiel de programmation des équipements publics et privés d'intérêt général* (2016), chapitre 2
+« Les équipements de santé », p. 39-41 et 79
+([PDF](references/referentiel_EPPIG_2016_sante_uniquement.pdf)), stocké dans la table `norme_referentiel`.
+
+| Équipement | Niveau | Seuil de population | Accessibilité |
+| --- | --- | --- | --- |
+| Centre de santé urbain CSU-1 / CSU-2 | 1 | 25 000 / 50 000 hab. | **2,3 km / 30 min** |
+| Hôpital de proximité | 2 | 70 000 hab. | non fixée |
+| Centre hospitalier provincial | 2 | 200 000 hab. | non fixée |
+| Centre hospitalier régional | 3 | un par région | non fixée |
+
+Seul le premier recours a une norme de temps. Les seuils en voiture sont des **hypothèses**.
+
+## A3. Chaîne de traitement
+
+Depuis ce dossier, après la Phase 2 (base `acces_soins` chargée), avec le Python de `geodata-sante`
+(mot de passe dans `.env`) ; environ 9 minutes au total :
 
 ```bat
 set PY=C:\Users\pc\anaconda3-pbe\envs\geodata-sante\python.exe
+%PY% scripts\00_reseau_pieton.py
 %PY% scripts\01_accessibilite.py
 %PY% scripts\02_contraintes_localisation.py
 %PY% scripts\03_features.py
 %PY% scripts\04_modele.py
+%PY% scripts\05_zones_mal_desservies.py
 ```
 
-La connexion à PostgreSQL se fait par le fichier `.env` à la racine du dépôt (`PGPASSWORD=…`), jamais en
-argument. Chaque script recrée ses tables : la chaîne peut être rejouée.
-
-| Script | Rôle (consigne) | Tables PostGIS | Preuves |
+| Script | Rôle | Tables PostGIS | Preuves |
 | --- | --- | --- | --- |
-| `01_accessibilite.py` (≈ 1 min) | Normes et scénarios ; **buffers + overlays** (`ST_Buffer` → `ST_Union` → `ST_Intersection`) ; **analyse réseau** (Dijkstra multi-source, à pied et en voiture) | `norme_referentiel`, `scenario_acces`, `zone_tampon`, `temps_acces`, vues `v_maille_pop`, `v_couverture_h3`, `v_capacite_commune`, `v_capacite_province` | [`rapport_accessibilite.md`](preuves/rapport_accessibilite.md), [`carte_temps_acces.png`](preuves/carte_temps_acces.png) |
-| `02_contraintes_localisation.py` (≈ 35 s) | Critères de localisation du référentiel par **overlays** (nuisances, grands axes) | `osm_contrainte`, `contrainte_localisation`, `aptitude_h3` | [`rapport_contraintes.md`](preuves/rapport_contraintes.md), [`carte_contraintes.png`](preuves/carte_contraintes.png) |
-| `03_features.py` (≈ 75 s) | Variables de contexte et cible du modèle | `feature_h3` | — |
-| `04_modele.py` (≈ 2 min) | Découpage spatial, baselines, modèles, évaluation, import | `modele_geoai` (métadonnées), `prediction_h3` (couche dérivée) | [`rapport_modele.md`](preuves/rapport_modele.md), [`matrice_confusion.png`](preuves/matrice_confusion.png), [`carte_predictions.png`](preuves/carte_predictions.png), [`importance_variables.png`](preuves/importance_variables.png) |
+| `00_reseau_pieton.py` | graphe piéton complet | `noeud_pieton`, `troncon_pieton` | `rapport_reseau_pieton.md` |
+| `01_accessibilite.py` | normes, scénarios, tampons (`ST_Buffer`, `ST_Union`, `ST_Intersection`), Dijkstra multi-source | `norme_referentiel`, `scenario_acces`, `zone_tampon`, `temps_acces`, vues | `rapport_accessibilite.md`, `carte_temps_acces.png` |
+| `02_contraintes_localisation.py` | critères de localisation par superposition | `osm_contrainte`, `contrainte_localisation`, `aptitude_h3` | `rapport_contraintes.md`, `carte_contraintes.png` |
+| `03_features.py` | **AI** : variables et cible | `feature_h3` | — |
+| `04_modele.py` | **AI** : entraînement, évaluation, import | `modele_geoai`, `prediction_h3` | `rapport_modele.md`, 3 figures |
+| `05_zones_mal_desservies.py` | zones, communes prioritaires, foyers | `zone_h3`, `zone_commune`, `zone_foyer` | `rapport_zones.md`, `communes_prioritaires.csv`, `foyers.csv` |
 
-Fichiers communs : `scripts/commun.py` (connexion, chemins), `sql/schema_phase3.sql`, `sql/schema_modele.sql`.
-Modèle entraîné : `donnees/modele_principal.joblib`.
+Couches pour QGIS : `donnees/zones_mal_desservies.gpkg`.
+
+## A4. Choix de l'accessibilité
+
+| Choix | Valeur |
+| --- | --- |
+| Unité de demande | hexagone H3 résolution 8, population WorldPop recalée sur le RGPH 2024 |
+| À pied | réseau complet (routes, pistes, chemins, sentiers, escaliers), sans autoroutes, double sens, 4,6 km/h |
+| En voiture | graphe routier de la Phase 2, sens uniques, vitesse du tronçon |
+| Raccordement | centre de l'hexagone et établissement au nœud le plus proche (4,6 km/h à pied, 20 km/h en voiture) |
+| Niveaux | voir ci-dessous |
+
+### Établissements utilisés
+
+| Niveau | Contenu | Sites comptés |
+| --- | --- | --- |
+| 1 | centres de santé et dispensaires publics : liste du Ministère, complétée par le PDF de niveau 1 | 434 |
+| 2 | hôpitaux et cliniques du PDF de niveaux 2-3, hôpitaux de fondation compris | 165 |
+| 3 | trois sites du CHU Ibn Rochd et hôpital régional Moulay Youssef | 4 |
+
+Restent en base mais hors calcul : les 2 151 cabinets privés (comparaison seulement), la psychiatrie,
+l'esthétique et la fertilité, et tous les points OpenStreetMap. Intégration :
+[`integration_pdf.py`](../Phase_2_Pretraitement_et_Geodatabase/scripts/integration_pdf.py).
+
+Les cabinets sont cités au niveau 1 dans le cadrage ; le groupe a choisi de les présenter à part.
+
+## A5. Définition des zones
+
+- **Mal desservi** : plus de 30 min à pied du premier recours.
+- **Priorité d'une commune** : somme, sur ses habitants, des minutes au-delà de 30 (plafonnées à 90).
+- **Foyer** : hexagones contigus à plus de 60 min et d'au moins 100 habitants.
+- **Fiabilité « à confirmer »** : au moins un tiers des centres de la commune ont une position approchée.
+
+Les seuils de 60 min, 100 habitants et un tiers sont des choix de travail, modifiables en tête de script.
 
 ---
 
-## 3. Géotraitement vectoriel et analyse réseau
+# Partie B — Geo-AI
 
-### 3.1 Accessibilité
+Scripts : [`03_features.py`](scripts/03_features.py) puis [`04_modele.py`](scripts/04_modele.py).
+Rapport généré : [`rapport_modele.md`](preuves/rapport_modele.md). Chiffres de l'exécution du 30/11/2026.
 
-| Choix | Valeur | Justification |
+## B1. Objectif
+
+> Sans connaître la position des centres de santé, peut-on reconnaître une zone mal desservie à partir de
+> son contexte, et quelles caractéristiques y sont associées ?
+
+| Élément | Choix |
+| --- | --- |
+| Type de problème | **classification binaire supervisée** |
+| Une observation | un hexagone H3 habité (résolution 8, environ 0,74 km²) |
+| Entrée | 21 variables décrivant le territoire |
+| Sortie | probabilité « hors norme », puis classe après application d'un seuil |
+| Usage | explorer les territoires à risque et les facteurs associés |
+| Ce que le modèle **ne fait pas** | il ne mesure pas un temps d'accès et ne choisit pas un site d'implantation |
+
+## B2. Données et cible
+
+```
+temps à pied vers le premier recours public (table temps_acces, scénario N1_MARCHE_30)
+        > 30 min  →  hors_norme = 1   (classe positive)
+        ≤ 30 min  →  hors_norme = 0   (« desservi »)
+```
+
+| Classe | Hexagones | Part |
 | --- | --- | --- |
-| Unité de demande | hexagone H3 résolution 8 (≈ 0,74 km²) | maille régulière du cadrage |
-| Population | WorldPop 2020 recalé sur le RGPH 2024 par commune (vue `v_maille_pop`) | répartition fine, total officiel (7 688 968 hab.) |
-| Niveau 1 | **à pied, 4,6 km/h, seuil 30 min** ; tampon de 2,3 km | la norme CSU elle-même (2,3 km en 30 min) |
-| Réseau piéton | tous les tronçons sauf autoroutes, dans les deux sens | un piéton ignore les sens uniques |
-| Niveaux 2 et 3 | en voiture, vitesse du tronçon, sens uniques respectés ; seuils 15, 30, 45 min | hypothèses (aucune norme) ; tampon = seuil × 40 km/h |
-| Raccordement | centre de l'hexagone → nœud le plus proche (et nœud → établissement) à 4,6 km/h à pied, 20 km/h en voiture | on ne démarre pas sur la route |
-| Algorithme | Dijkstra multi-source sur le graphe inversé, depuis un super-nœud relié à tous les établissements d'un niveau | un seul calcul par niveau : temps et établissement le plus proche pour chaque hexagone |
-| Niveaux de soins | niveau 1 : 373 centres de santé et dispensaires du Ministère + 58 cabinets médicaux OSM (431) ; niveau 2 : 131 hôpitaux et cliniques ; niveau 3 : 4 sites (CHU Ibn Rochd et son site du 20 Août, hôpital universitaire Cheikh Khalifa, CHR Moulay Youssef) | définition du cadrage (Phase 0) ; centres de santé OSM exclus (doublons des centres du Ministère) |
-| Couverture | stricte : un établissement ne couvre que son niveau ; **non stricte** en comparaison (scénarios `_NS`) : un niveau supérieur couvre aussi les niveaux inférieurs | règle du cadrage et comparaison qu'il prévoyait |
+| hors norme (1) | 5 735 | 78,7 % |
+| desservi (0) | 1 555 | 21,3 % |
+| **Total** | **7 290** | 98 blocs spatiaux |
 
-**Résultats principaux** (population 2024) :
+- La cible est **calculée** par le réseau, pas observée sur le terrain.
+- Les classes sont **déséquilibrées** : répondre toujours « hors norme » donne déjà une réponse juste dans
+  environ 80 % des cas.
+- La part de 78,7 % porte sur les **hexagones** ; en **habitants**, elle est de 31,8 %, car les hexagones
+  hors norme sont bien moins peuplés.
 
-| Scénario | Statut | Couverte à vol d'oiseau | Couverte par le réseau | Hors d'atteinte malgré le tampon |
+## B3. Les 21 variables
+
+### Règle anti-fuite
+
+Aucune variable ne doit révéler la réponse. Sont **exclus** :
+
+- toute distance, tout nombre ou temps lié aux établissements de santé ;
+- les points d'intérêt OSM de santé (`pharmacy`, `doctors`, `dentist`, `clinic`, `hospital`, `optician`,
+  `chemist`, `veterinary`) ;
+- la distance de raccordement de l'hexagone au réseau, qui entre dans le calcul de la cible ;
+- les coordonnées (le modèle apprendrait la carte au lieu du contexte) ;
+- le temps d'accès `temps_min`, conservé dans `feature_h3` pour contrôle mais jamais donné au modèle.
+
+### Liste détaillée
+
+« log » désigne `log(1 + x)`, qui réduit l'écart entre très petites et très grandes valeurs. « Voisinage
+1 » : l'hexagone et ses 6 voisins ; « voisinage 2 » : deux anneaux autour de lui.
+
+| Famille | Variable | Définition |
+| --- | --- | --- |
+| Population | `log_pop` | log de la population de l'hexagone |
+| | `log_pop_k1` | log de la population du voisinage 1 |
+| | `log_pop_k2` | log de la population du voisinage 2 |
+| Commune | `urbaine` | 1 si commune urbaine (code HCP), sinon 0 |
+| | `log_pop_commune` | log de la population de la commune |
+| | `log_densite_commune` | log de la densité communale (hab./km²) |
+| Réseau routier | `long_route_km` | longueur de routes dans l'hexagone (`ST_Intersection`) |
+| | `part_piste` | part de cette longueur en pistes |
+| | `nb_noeuds` | nombre de nœuds routiers dans l'hexagone |
+| | `vitesse_moy` | vitesse moyenne pondérée par la longueur (0 sans route) |
+| | `dist_route_principale_m` | distance du centre à une autoroute, voie express, route primaire ou secondaire |
+| Urbanisation | `dist_ville_m` | distance à la ville ou au bourg OSM le plus proche |
+| | `part_residentielle` | part de l'hexagone en zone résidentielle OSM |
+| Référentiel | `nuisance_pct` | part de l'hexagone en zone de nuisance |
+| | `pres_grand_axe` | 1 si proche d'un grand axe (2 km) |
+| Bâti | `log_nb_batiments` | log du nombre de bâtiments OSM dans l'hexagone |
+| | `part_batie` | surface de ces bâtiments rapportée à celle de l'hexagone |
+| | `log_batiments_k1` | log du nombre de bâtiments du voisinage 1 |
+| Services | `log_services` | log du nombre de points d'intérêt non sanitaires |
+| | `log_services_k1` | même chose sur le voisinage 1 |
+| Piéton | `long_chemin_pieton_km` | longueur de chemins, sentiers, voies piétonnes et escaliers |
+
+Les 15 premières sont les variables de départ ; les 6 dernières (bâti, services, piéton) sont nouvelles.
+
+## B4. Découpage entraînement / test
+
+Des hexagones voisins se ressemblent. Un tirage au hasard placerait des quasi-copies des deux côtés et
+donnerait un score trop flatteur. Le découpage est donc **spatial** :
+
+1. chaque hexagone est rattaché à son bloc H3 de résolution 5 (environ 250 km²) ;
+2. 25 % des **blocs** sont tirés pour le test (`GroupShuffleSplit`, graine 42) ;
+3. tous les hexagones d'un bloc vont du même côté ;
+4. le test ne sert ni au réglage, ni au choix du seuil, ni au choix du modèle.
+
+| Jeu | Hexagones | Blocs | Hors norme | Population 2024 |
 | --- | --- | --- | --- | --- |
-| Niveau 1, 30 min à pied | **normatif** | 78,1 % | **66,5 %** | 925 862 hab. |
-| Niveau 1, 30 min à pied, couverture non stricte | comparaison | 78,8 % | 68,4 % | 843 087 hab. |
-| Niveau 2, 30 min en voiture | hypothèse | 88,0 % | 93,7 % | 7 743 hab. |
-| Niveau 2, 30 min en voiture, couverture non stricte | comparaison | 88,0 % | 93,7 % | 7 743 hab. |
-| Niveau 3, 45 min en voiture | hypothèse | 65,4 % | 73,8 % | 0 |
+| entraînement | 5 566 | 73 | 76,9 % | 6 704 735 |
+| test | 1 724 | 25 | 84,2 % | 984 233 |
 
-- **2,56 millions d'habitants sont hors norme d'accès au premier recours.** La part dépasse 50 % à Sidi
-  Bennour, Benslimane, Nouaceur et Settat (El Jadida : 47 %).
-- L'analyse à vol d'oiseau surestime la couverture à pied : **925 862 habitants** sont à moins de 2,3 km d'un
-  établissement de niveau 1, mais à plus de 30 min par le réseau.
-- Couverture non stricte : compter les hôpitaux et CHU comme soins de proximité n'ajoute que 1,9 point
-  (142 990 hab.) ; au niveau 2, aucun effet (les CHU sont à Casablanca, déjà couverte). La règle stricte du
-  cadrage ne change donc pas le diagnostic.
-- Cabinets médicaux : les ajouter au niveau 1 fait passer la couverture de 65,8 % à 66,5 % ; les 58 cabinets
-  recensés par OSM sont surtout urbains (38 à Casablanca, 15 à El Jadida).
-- Capacité : les communes urbaines ont 199 centres de santé publics pour 255 requis (1 CSU pour 25 000 hab.),
-  soit **61 manquants** (Casablanca −23, Dar Bouazza −6, Bouskoura −4). Les cabinets privés ne sont pas
-  comptés : la règle porte sur le centre de santé urbain public.
+Le test est un peu plus rural que l'entraînement (plus de zones hors norme).
 
-### 3.2 Critères de localisation
+## B5. Les six modèles
 
-`ST_Buffer` de chaque nuisance, `ST_Union` par catégorie, puis `ST_Intersection` avec la région ; ensuite
-`ST_Intersection` / `ST_Area` avec chaque hexagone.
-
-| Catégorie (référentiel p. 39) | Effet | Distance | Source OSM |
+| Modèle | Rôle | Principe | Variables |
 | --- | --- | --- | --- |
-| voies ferrées, industrie et carrières, décharges, stations-service | exclure (CSU, hôpitaux) | 100 m | Geofabrik : railways, landuse, traffic |
-| grands axes (autoroutes, voies express) | exclure (CSU) | 100 m | Geofabrik : roads |
-| zones résidentielles | exclure (hôpitaux) | 0 m | Geofabrik : landuse |
-| grands axes de circulation (autoroute, voie express, route principale) | favoriser (hôpitaux) | 2 km | Geofabrik : roads |
+| `classe_majoritaire` | baseline triviale | répond toujours la classe la plus fréquente | aucune utile |
+| `logistique_2_variables` | baseline simple | « dense et proche d'une ville = desservi » | `log_pop_k1`, `dist_ville_m` |
+| `logistique_complete` | candidat | somme pondérée des variables (variables standardisées) | 21 |
+| `foret_aleatoire` | candidat | 400 arbres de décision votent | 21 |
+| `extra_trees` | candidat | comme la forêt, avec des coupures plus aléatoires | 21 |
+| `gradient_boosting` | candidat | arbres ajoutés un à un pour corriger les erreurs précédentes | 21 |
 
-Hexagone **apte CSU** : moins de 50 % en zone de nuisance (97 % des hexagones habités). **Apte hôpital** :
-à moins de 2 km d'un grand axe, moins de 50 % en nuisance et en zone résidentielle (42 %). Ces couches
-servent de variables du modèle et serviront à filtrer les sites candidats.
+Tous (sauf la baseline triviale) utilisent `class_weight="balanced"` : une erreur sur la classe rare pèse
+davantage. Graine 42 partout. Pas de réseau de neurones : les données sont tabulaires et peu nombreuses.
+
+## B6. Entraînement pas à pas
+
+Fonction `entrainer()` de `04_modele.py`, appliquée à chaque modèle sur l'**entraînement seul**.
+
+### Étape 1 — Réglage des hyperparamètres
+
+`GridSearchCV` avec `GroupKFold` à 5 plis (groupes = blocs), critère F1 macro : chaque combinaison est
+apprise sur 4 parts des blocs et évaluée sur la cinquième, à tour de rôle.
+
+| Modèle | Grille testée | Combinaisons | Retenu |
+| --- | --- | --- | --- |
+| logistique complète | `C` ∈ {0,01 ; 0,1 ; 1 ; 10} | 4 | `C` = 0,01 |
+| forêt aléatoire | `max_depth` ∈ {8, 16, illimitée} ; `min_samples_leaf` ∈ {5, 20, 50} ; `max_features` ∈ {racine, 0,5} | 18 | 16 ; 5 ; racine |
+| extra-trees | même grille | 18 | 16 ; 5 ; 0,5 |
+| gradient boosting | `learning_rate` ∈ {0,02 ; 0,05 ; 0,1} ; `max_iter` ∈ {200, 400} ; `max_leaf_nodes` ∈ {7, 15, 31} ; `min_samples_leaf` ∈ {20, 60} ; `l2_regularization` ∈ {0, 1} | 72 | 0,1 ; 400 ; 7 ; 20 ; 1 |
+
+Les deux baselines n'ont pas de grille.
+
+### Étape 2 — Choix du seuil de décision
+
+Le modèle donne une probabilité. On teste les seuils de 0,10 à 0,90 (pas de 0,01) sur les **prédictions
+hors pli** (chaque hexagone prédit par un modèle qui ne l'a pas appris) et on garde celui du meilleur F1
+macro.
+
+### Étape 3 — Choix du modèle principal
+
+Meilleur F1 macro hors pli parmi les quatre candidats.
+
+| Modèle | CV spatiale, seuil 0,5 | CV aléatoire, seuil 0,5 | Optimisme | CV spatiale, seuil choisi | Seuil |
+| --- | --- | --- | --- | --- | --- |
+| classe majoritaire | 0,434 | 0,435 | +0,001 | 0,435 | 0,10 |
+| logistique 2 variables | 0,705 | 0,713 | +0,008 | 0,747 | 0,33 |
+| logistique complète | 0,735 | 0,748 | +0,013 | 0,756 | 0,36 |
+| **forêt aléatoire** | 0,764 | 0,799 | +0,035 | **0,777** | 0,48 |
+| extra-trees | 0,763 | 0,797 | +0,034 | 0,772 | 0,50 |
+| gradient boosting | 0,762 | 0,802 | +0,039 | 0,774 | 0,49 |
+
+- **Retenu : la forêt aléatoire.** L'avance est très faible (0,777 contre 0,774 et 0,772) : les trois
+  modèles à arbres sont équivalents.
+- La colonne « optimisme » montre ce qu'une validation aléatoire aurait surestimé.
+- La colonne « seuil choisi » est elle-même un peu optimiste, le seuil étant fixé sur ces prédictions.
 
 ---
 
-## 4. Formulation Geo-AI
+## B7. Métriques
 
-| | |
+La classe positive est « hors norme ».
+
+| Métrique | Question à laquelle elle répond |
 | --- | --- |
-| Tâche | **classification binaire supervisée** |
-| Unité | hexagone H3 habité (7 252, dont 80 % hors norme) |
-| Cible | `hors_norme` = 1 si le centre de niveau 1 le plus proche est à **plus de 30 min à pied** (norme CSU), calculé à l'étape 3.1 |
-| Question | le contexte d'un territoire suffit-il à reconnaître une zone hors norme, et quels facteurs l'expliquent ? |
-| Usage | repérer les territoires à risque et expliquer les déficits pour appuyer le choix des sites |
+| Précision | Parmi les zones annoncées hors norme, combien le sont ? |
+| Rappel | Parmi les zones hors norme, combien sont détectées ? |
+| F1 | équilibre entre précision et rappel d'une classe |
+| **F1 macro** | moyenne des F1 des deux classes, à poids égal (critère principal) |
+| Exactitude équilibrée | moyenne des rappels des deux classes |
+| ROC-AUC | capacité à classer les zones selon leur risque (0,5 = hasard, 1 = parfait) |
+| PR-AUC desservi | qualité de détection de la classe rare |
+| Rappel pondéré population | part des **habitants** hors norme détectés |
 
-**Variables (15, contexte uniquement)** :
+## B8. Résultats
 
-| Famille | Variables |
-| --- | --- |
-| Population | `log_pop`, `log_pop_k1`, `log_pop_k2` (hexagone et voisinage H3 à 1 et 2 anneaux) |
-| Commune | `urbaine`, `log_pop_commune`, `log_densite_commune` |
-| Réseau routier | `long_route_km`, `part_piste`, `nb_noeuds`, `vitesse_moy` (par `ST_Intersection` des tronçons avec l'hexagone), `dist_route_principale_m` |
-| Urbanisation | `dist_ville_m` (ville ou bourg OSM le plus proche), `part_residentielle` |
-| Référentiel | `nuisance_pct`, `pres_grand_axe` |
+### Sur le jeu de test (1 724 hexagones jamais vus)
 
-**Variables exclues pour éviter les fuites** : toute distance, tout nombre ou temps lié aux établissements
-de santé ; la distance de raccordement de l'hexagone au réseau (elle entre dans le calcul de la cible) ;
-les coordonnées (le modèle apprendrait la carte au lieu du contexte).
+| Modèle | F1 macro | Exact. équilibrée | F1 desservi | F1 hors norme | ROC-AUC | PR-AUC desservi | Rappel pop. |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| classe majoritaire | 0,457 | 0,500 | 0,000 | 0,914 | 0,500 | 0,158 | 1,000 |
+| logistique 2 variables | 0,668 | 0,649 | 0,425 | 0,910 | 0,784 | 0,451 | 0,645 |
+| logistique complète | 0,683 | 0,656 | 0,446 | 0,920 | 0,816 | 0,537 | 0,744 |
+| **forêt aléatoire** | **0,736** | **0,726** | **0,550** | 0,921 | 0,840 | 0,616 | 0,679 |
+| extra-trees | 0,746 | 0,743 | 0,571 | 0,921 | 0,840 | 0,599 | 0,653 |
+| gradient boosting | 0,729 | 0,747 | 0,551 | 0,906 | 0,812 | 0,604 | 0,703 |
 
----
+Extra-trees obtient un F1 macro un peu supérieur sur le test. Le modèle retenu n'est pas changé pour
+autant : le choix se fait sur l'entraînement, sinon le test ne mesurerait plus rien.
 
-## 5. Protocole d'apprentissage et choix documentés
+### Matrice de confusion du modèle retenu
 
-| Choix | Décision | Pourquoi |
+| Réalité | Prédit hors norme | Prédit desservi | Rappel |
+| --- | --- | --- | --- |
+| hors norme (1 452) | **1 350** (vrais positifs) | 102 (manqués) | **93,0 %** |
+| desservi (272) | 130 (fausses alertes) | **142** (vrais négatifs) | **52,2 %** |
+
+- Précision « hors norme » : 91,2 % (1 350 sur 1 480). Précision « desservi » : 58,2 % (142 sur 244).
+- Réponses justes : 86,5 %, contre 84,2 % pour la classe majoritaire.
+- En habitants, 67,9 % de la population hors norme du test est détectée.
+- **Conclusion** : bonne détection des hexagones hors norme, reconnaissance moyenne des hexagones desservis.
+
+### Erreurs par classe selon le modèle
+
+| Modèle | Hors norme manquées | Zones desservies reconnues (sur 272) |
 | --- | --- | --- |
-| Découpage | **spatial** : 25 % des blocs H3 de résolution 5 (≈ 250 km²) en test, graine 42 (5 537 hexagones en entraînement, 1 715 en test) | des hexagones voisins se ressemblent ; un découpage aléatoire mettrait des quasi-doublons des deux côtés |
-| Réglage | `GridSearchCV` avec `GroupKFold` (5 plis, groupes = blocs) sur l'entraînement, critère F1 macro | le test reste intact jusqu'à l'évaluation finale |
-| Déséquilibre (80 / 20) | `class_weight="balanced"`, seuil de décision 0,5, non réglé sur le test | ne pas favoriser la classe majoritaire ; pas d'optimisation sur le test |
-| Baseline triviale | classe majoritaire | ce qu'on obtient sans rien apprendre |
-| Baseline simple | régression logistique sur 2 variables (`log_pop_k1`, `dist_ville_m`) | « dense et proche d'une ville = desservi » |
-| Modèles | forêt aléatoire (400 arbres) ; gradient boosting (`HistGradientBoostingClassifier`) | non linéaires, robustes aux variables corrélées, interprétables par permutation ; données tabulaires : le deep learning n'apporterait rien de défendable |
-| Grilles | forêt : `max_depth` ∈ {8, 16, ∞}, `min_samples_leaf` ∈ {5, 20} ; boosting : `learning_rate` ∈ {0,03 ; 0,1}, `max_leaf_nodes` ∈ {15, 31}, `min_samples_leaf` ∈ {20, 60}, `l2_regularization` ∈ {0, 1} | petites grilles, plis spatiaux |
-| Sélection du modèle principal | meilleur F1 macro en **CV spatiale** (pas sur le test) | éviter de choisir sur le test |
-| Métriques | précision, rappel, F1 des deux classes, **F1 macro**, **exactitude équilibrée**, ROC-AUC, PR-AUC de la classe minoritaire, matrice de confusion, rappel pondéré par la population | avec 80 % de positifs, le F1 « hors norme » seul est trompeur |
-| Contrôles | CV spatiale contre CV aléatoire ; I de Moran des résidus ; importance par permutation sur le test | mesurer l'optimisme, la structure spatiale des erreurs et le rôle des variables |
+| logistique 2 variables | 95 | 99 |
+| logistique complète | 66 | 97 |
+| forêt aléatoire | 102 | 142 |
+| extra-trees | 111 | 153 |
+| gradient boosting | 159 | 164 |
 
-### Résultats sur le jeu de test
+Figures : [`matrice_confusion.png`](preuves/matrice_confusion.png),
+[`carte_predictions.png`](preuves/carte_predictions.png).
 
-| Modèle | Rôle | F1 macro | Exactitude équilibrée | F1 hors norme | F1 desservi | ROC-AUC |
+## B9. Ce que le modèle a appris
+
+### Importance par permutation
+
+On mélange une variable sur le jeu de test et on mesure la baisse de ROC-AUC (10 répétitions). Plus la
+baisse est forte, plus le modèle s'appuie sur la variable.
+
+| Rang | Variable | Baisse de ROC-AUC | Écart-type |
+| --- | --- | --- | --- |
+| 1 | `log_pop_k1` | 0,0478 | 0,0062 |
+| 2 | `log_pop_k2` | 0,0431 | 0,0055 |
+| 3 | `log_services_k1` | 0,0161 | 0,0026 |
+| 4 | `log_pop_commune` | 0,0137 | 0,0031 |
+| 5 | `dist_route_principale_m` | 0,0120 | 0,0018 |
+| 6 | `vitesse_moy` | 0,0082 | 0,0025 |
+| 7 | `log_densite_commune` | 0,0068 | 0,0025 |
+
+Les 14 autres variables font baisser la ROC-AUC de moins de 0,005. Figure :
+[`importance_variables.png`](preuves/importance_variables.png).
+
+### Profil médian des deux classes (7 290 hexagones)
+
+| Caractéristique | Desservi | Hors norme |
+| --- | --- | --- |
+| Population de l'hexagone | 931 | 134 |
+| Population du voisinage 1 (environ) | 6 740 | 830 |
+| Longueur de routes | 5,0 km | 2,4 km |
+| Part de pistes | 14 % | 50 % |
+| Nœuds routiers | 24 | 5 |
+| Distance à une route principale | 534 m | 1 663 m |
+| Distance à une ville ou un bourg | 4,7 km | 9,4 km |
+
+En résumé, les zones desservies sont **plus peuplées, mieux reliées et plus proches des villes**. Ce sont
+des associations, pas des causes : les centres de santé sont eux-mêmes implantés là où la population est
+nombreuse. Les variables corrélées (population, routes) se partagent l'importance.
+
+## B10. Contrôles
+
+### Apport des 6 nouvelles variables
+
+Même algorithme et même protocole.
+
+| Variables | F1 macro | Exact. équilibrée | F1 desservi | ROC-AUC | PR-AUC desservi | Rappel pop. |
 | --- | --- | --- | --- | --- | --- | --- |
-| Classe majoritaire | baseline | 0,462 | 0,500 | 0,924 | 0,000 | 0,500 |
-| Logistique 2 variables | baseline | 0,641 | 0,702 | 0,856 | 0,427 | 0,798 |
-| **Forêt aléatoire** (`max_depth=8`, `min_samples_leaf=5`) | **principal** | **0,722** | 0,733 | 0,917 | 0,526 | **0,844** |
-| Gradient boosting | candidat | 0,715 | 0,746 | 0,906 | 0,524 | 0,827 |
+| 15 de départ | 0,719 | 0,698 | 0,516 | 0,835 | 0,602 | 0,724 |
+| 21 avec le bâti | 0,736 | 0,726 | 0,550 | 0,840 | 0,616 | 0,679 |
 
-- Le modèle principal dépasse la baseline simple de **+0,08 en F1 macro** et **+0,05 en ROC-AUC**.
-- La forêt aléatoire est retenue parce qu'elle a le meilleur score en CV spatiale (0,761 contre 0,752), règle
-  fixée avant de regarder le test. Sur le test, elle a aussi le meilleur F1 macro (0,722 contre 0,715).
-- Résultats reproductibles : graine 42 et lecture des variables dans un ordre fixe (`ORDER BY h3_index`).
-- **CV aléatoire contre CV spatiale** : +0,026 (forêt) et +0,040 (boosting). La validation aléatoire est
-  optimiste, ce qui confirme la nécessité du découpage spatial.
-- Variables les plus utiles : population du voisinage, population de la commune, distance à la ville.
+**Gain faible** (+0,017 en F1 macro, de l'ordre de la variation entre découpages), avec moins d'habitants
+hors norme détectés. Les bâtiments et les chemins OSM sont rares dans la plupart des hexagones.
 
-### Intégration PostGIS
+### Stabilité sur 10 autres découpages spatiaux (graines 0 à 9)
 
-- **`sante.modele_geoai`** : une ligne par modèle (baselines comprises), avec date du traitement,
-  algorithme, hyperparamètres (JSON), variables, cible, découpage, effectifs, seuil, toutes les métriques de
-  test, matrice de confusion, F1 en CV spatiale et aléatoire, commit git des données.
-- **`sante.prediction_h3`** : couche dérivée du modèle principal ; pour chaque hexagone, le jeu
-  (train / test), la classe réelle et prédite, la probabilité, le type d'erreur (VP/VN/FP/FN) et la
-  géométrie `Polygon` en **EPSG:26191**.
+| Modèle | F1 macro | ROC-AUC |
+| --- | --- | --- |
+| classe majoritaire | 0,441 ± 0,011 | 0,500 ± 0,000 |
+| logistique 2 variables | 0,716 ± 0,036 | 0,805 ± 0,028 |
+| logistique complète | 0,728 ± 0,035 | 0,831 ± 0,024 |
+| forêt aléatoire | 0,754 ± 0,019 | 0,849 ± 0,021 |
+| extra-trees | 0,756 ± 0,018 | 0,847 ± 0,020 |
+| gradient boosting | 0,749 ± 0,017 | 0,839 ± 0,022 |
 
-Contrôle rapide dans pgAdmin :
+Les trois modèles à arbres sont à égalité. Les réglages venant du découpage principal, ces valeurs sont
+légèrement optimistes.
+
+### Structure spatiale des erreurs
+
+**I de Moran des résidus : 0,60** (0 = erreurs dispersées au hasard). Les erreurs sont **regroupées** : il
+manque au modèle une information locale, vraisemblablement la position des centres.
+
+### Comparaison avec les versions précédentes
+
+| Version | F1 macro | ROC-AUC |
+| --- | --- | --- |
+| première version (commit `1b5be9c`) | 0,722 | 0,844 |
+| réseau piéton complet et 21 variables | 0,731 | 0,849 |
+| **nouveaux établissements (actuelle)** | **0,736** | **0,840** |
+
+La cible change d'une version à l'autre : ces scores ne sont pas strictement comparables, et les écarts
+sont petits.
+
+## B11. Sorties et réutilisation
+
+| Sortie | Contenu |
+| --- | --- |
+| table `feature_h3` | une ligne par hexagone : bloc, population, `temps_min`, cible, 21 variables |
+| table `modele_geoai` | une ligne par modèle : algorithme, hyperparamètres, variables, découpage, seuil, métriques, matrice, commit |
+| table `prediction_h3` | modèle retenu : jeu, classe réelle et prédite, probabilité, type d'erreur (VP/VN/FP/FN), géométrie |
+| `donnees/modele_principal.joblib` | modèle entraîné, liste des variables, seuil |
+
+La colonne `version_donnees` enregistre le dernier commit au moment de l'exécution : les modifications non
+commitées n'y apparaissent pas.
+
+**Attention** : `prediction_h3` contient aussi les hexagones d'entraînement, dont les prédictions sont
+flatteuses (257 erreurs sur 5 566, soit 4,6 %, contre 232 sur 1 724 au test, soit 13,5 %). Pour juger le
+modèle, filtrer sur `jeu = 'test'`.
+
+Requêtes de contrôle (pgAdmin) :
 
 ```sql
-SELECT nom, role, f1_macro_test, exactitude_equilibree_test, roc_auc_test, date_traitement
+SELECT nom, seuil_decision, f1_macro_test, roc_auc_test, matrice_confusion
 FROM sante.modele_geoai ORDER BY f1_macro_test DESC;
 
--- recalcul du F1 macro depuis la couche dérivée (doit égaler f1_macro_test du modèle principal)
-WITH m AS (SELECT count(*) FILTER (WHERE erreur = 'VP') vp, count(*) FILTER (WHERE erreur = 'FP') fp,
-                  count(*) FILTER (WHERE erreur = 'FN') fn, count(*) FILTER (WHERE erreur = 'VN') vn
-           FROM sante.prediction_h3 WHERE jeu = 'test')
-SELECT (2.0 * vp / (2 * vp + fp + fn) + 2.0 * vn / (2 * vn + fn + fp)) / 2 AS f1_macro FROM m;
+SELECT jeu, erreur, count(*) FROM sante.prediction_h3 GROUP BY 1, 2 ORDER BY 1, 2;
 ```
 
----
+Réutiliser le modèle (depuis `scripts/`) :
 
-## 6. Limites
+```python
+import joblib, commun as K, pandas as pd
+paquet = joblib.load(K.DONNEES / "modele_principal.joblib")
+donnees = pd.read_sql("SELECT * FROM sante.feature_h3 ORDER BY h3_index", K.moteur())
+proba = paquet["modele"].predict_proba(donnees[paquet["features"]])[:, 1]
+hors_norme = proba >= paquet["seuil"]
+```
 
-**Accessibilité**
-- Le réseau piéton ne contient que les routes : chemins et sentiers ont été retirés en Phase 2. Le temps à
-  pied est donc surestimé en zone rurale.
-- Vitesse à pied uniforme (4,6 km/h, déduite de la norme) ; en voiture, 94 % des tronçons ont une vitesse
-  par défaut selon leur type.
-- Cabinets médicaux : OSM n'en recense que 58, presque tous urbains ; l'offre privée de proximité est
-  sous-estimée, surtout en zone rurale.
-- 93 centres du Ministère ont une position approchée (centre habité de la commune) ; 38 hexagones
-  habités (37 908 hab.) ne sont reliés qu'à des autoroutes et sont exclus du scénario à pied.
-- Les seuils des niveaux 2 et 3 sont des hypothèses : le référentiel n'en donne pas.
-- La règle de capacité des CSU ne concerne que les communes urbaines ; le référentiel ne traite pas les
-  centres ruraux (CSR, dispensaires). La commune de Casablanca est traitée en bloc, pas par arrondissement.
+Reproductibilité : graine 42 et lecture des variables dans un ordre fixe (`ORDER BY h3_index`).
 
-**Critères de localisation**
-- Distances d'éloignement (100 m) et de proximité (2 km) choisies faute de valeurs dans le référentiel.
-- Lignes à haute tension et zones inondables : absentes des données OSM disponibles.
-- Zones résidentielles OSM incomplètes : la règle « éviter les zones résidentielles » n'est appliquée que
-  partiellement.
+## B12. Limites du modèle
 
-**Modèle**
-- La cible est calculée, pas observée : elle hérite des hypothèses ci-dessus.
-- **Erreurs regroupées dans l'espace** (I de Moran des résidus = 0,64), surtout en périphérie des bourgs.
-  Le modèle ne connaît pas la position des centres (règle anti-fuite), or c'est elle qui décide de la
-  desserte à ces limites. Il reconnaît des contextes ; il ne remplace pas le calcul réseau, exact quand les
-  établissements sont connus.
-- Classe « desservi » moins bien reconnue (F1 0,53) que la classe « hors norme » (F1 0,92).
-- Les blocs de test sont plus ruraux que l'entraînement (85,9 % contre 78,6 % de zones hors norme).
-- Variables de population corrélées : leur importance par permutation est partagée et reste faible.
-- WorldPop date de 2020 et n'est recalé sur le RGPH 2024 qu'au niveau communal.
+- La cible est calculée : elle hérite des hypothèses d'accessibilité (4,6 km/h, positions approchées).
+- Les zones desservies sont moyennement reconnues (un peu plus d'une sur deux).
+- Écart entre entraînement (4,6 % d'erreurs) et test (13,5 %) : signe probable de surapprentissage.
+- Erreurs regroupées dans l'espace.
+- Le modèle ne remplace pas le calcul réseau, exact quand les établissements sont connus.
+- Il n'a été évalué que sur cette région.
 
-**Piste d'amélioration** : ajouter la densité de bâtiments OSM (couche `buildings` de Geofabrik), sans doute
-le meilleur signal pour les périphéries de bourgs, puis relancer `03` et `04` avec le même protocole.
+## B13. Pistes d'amélioration
+
+Non testées :
+
+- une source de bâtiments plus complète qu'OSM (par exemple des empreintes issues d'imagerie satellite) ;
+- des données de transport collectif et de relief ;
+- une régularisation plus forte pour réduire l'écart entraînement / test ;
+- une validation croisée imbriquée, pour une estimation moins optimiste.
+
+Ajouter la position des centres améliorerait les scores, mais le modèle recopierait alors le calcul
+d'accès : ce n'est pas un progrès.
 
 ---
 
-## 7. Note technique (Windows)
+## Limites générales
 
-numpy (conda) utilise Intel MKL 2026.1, dont la couche de threads OpenMP par défaut fait planter Python sans
-message (code `0xc06d007f`) au premier produit matriciel, dans matplotlib comme dans scikit-learn.
-`Phase_2_Pretraitement_et_Geodatabase/scripts/config.py`, importé en premier par tous les scripts, impose
-`MKL_THREADING_LAYER=TBB` (ou `SEQUENTIAL` si TBB est absent).
+- Les listes des PDF viennent de Google Maps et d'OpenStreetMap (11/2026) : elles ne sont pas officielles ni
+  exhaustives, et les conditions d'utilisation de Google Maps limitent la réutilisation de ses données.
+- 61 centres publics du PDF sont absents de la liste du Ministère : ajouts ou doublons à confirmer.
+- 79 centres du Ministère gardent une position approchée.
+- Vitesse à pied uniforme, sans relief ni transport collectif ; chemins OSM incomplets en zone rurale.
+- Casablanca est traitée comme une seule commune, sans détail par arrondissement.
+- WorldPop date de 2020 ; il est recalé au niveau communal seulement.
+
+## Note technique (Windows)
+
+`Phase_2_Pretraitement_et_Geodatabase/scripts/config.py`, importé en premier, impose
+`MKL_THREADING_LAYER` pour éviter un plantage de numpy.

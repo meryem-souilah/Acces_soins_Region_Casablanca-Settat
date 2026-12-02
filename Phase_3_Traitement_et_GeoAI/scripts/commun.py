@@ -22,8 +22,19 @@ PREUVES = RACINE / "preuves"
 DONNEES = RACINE / "donnees"
 CRS = "EPSG:26191"
 SRID = 26191
+GEOFABRIK = (DEPOT / "Phase_1_Acquisition_et_Collecte" / "donnees_brutes" / "osm_routes"
+             / "morocco-latest-free.shp.zip")
 
 lire_env()
+
+
+def couche_osm(nom: str, colonnes=None):
+    """Couche Geofabrik limitée à l'emprise de la région, en EPSG:26191."""
+    import geopandas as gpd
+    b = C.BBOX
+    g = gpd.read_file(f"zip://{GEOFABRIK.as_posix()}!{nom}.shp", columns=colonnes,
+                      bbox=(b["ouest"], b["sud"], b["est"], b["nord"]))
+    return g.to_crs(CRS)
 
 
 def connexion():

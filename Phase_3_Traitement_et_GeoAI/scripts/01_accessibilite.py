@@ -12,9 +12,9 @@ général » (2016), chapitre santé (references/referentiel_EPPIG_2016_sante_un
        niveau 1 en voiture 15 min : scénario de sensibilité.
   3. Buffers + overlays dans PostGIS : ST_Buffer (rayon du scénario), ST_Union par scénario,
      ST_Intersection avec la région → sante.zone_tampon.
-  4. Analyse réseau : Dijkstra multi-source sur le graphe des tronçons, à pied (sans
-     autoroutes, sans sens unique, 4,6 km/h) et en voiture (sens uniques, vitesses par
-     type de voie) → sante.temps_acces.
+  4. Analyse réseau : Dijkstra multi-source, à pied sur le réseau piéton complet
+     (00_reseau_pieton.py, 4,6 km/h) et en voiture sur le graphe routier (sens uniques,
+     vitesses par type de voie) → sante.temps_acces.
   5. Bilans : population couverte par scénario, tampon contre réseau, provinces, équilibre
      des classes pour le modèle.
 
@@ -43,7 +43,6 @@ SOURCE = ("Référentiel de programmation des équipements publics et privés d'
 VITESSE_MARCHE_KMH = 4.6       # 2,3 km en 30 min : la norme CSU elle-même
 VITESSE_REF_VOITURE_KMH = 40   # rayon des tampons « voiture » : distance en ligne droite pendant le seuil
 VITESSE_RACCORD_VOITURE = 20   # centre de l'hexagone → route, route → établissement (piste)
-VOIES_INTERDITES_PIETON = ("motorway", "motorway_link")
 NIVEAUX = {1: "Soins de proximité", 2: "Hôpital de référence", 3: "Hôpital régional / CHU"}
 
 NORMES = [
@@ -131,15 +130,15 @@ def tampons(cx):
 # ─────────────────────────────────────────────────────────────────────────────
 def graphe(cx, mode):
     """Graphe orienté pondéré en minutes.
-    voiture : sens uniques respectés, vitesse du tronçon ;
-    marche  : autoroutes exclues, tous les tronçons dans les deux sens, 4,6 km/h."""
-    tr = pd.read_sql("SELECT noeud_depart a, noeud_arrivee b, longueur_m, vitesse_kmh, sens_unique, type_voie "
-                     "FROM sante.troncon", cx)
+    voiture : graphe routier, sens uniques respectés, vitesse du tronçon ;
+    marche  : réseau piéton complet (00_reseau_pieton.py), double sens, 4,6 km/h."""
     if mode == "marche":
-        tr = tr[~tr["type_voie"].isin(VOIES_INTERDITES_PIETON)].copy()
+        tr = pd.read_sql("SELECT noeud_depart a, noeud_arrivee b, longueur_m FROM sante.troncon_pieton", cx)
         tr["min"] = tr["longueur_m"] / 1000 / VITESSE_MARCHE_KMH * 60
         tr["sens_unique"] = False
     else:
+        tr = pd.read_sql("SELECT noeud_depart a, noeud_arrivee b, longueur_m, vitesse_kmh, sens_unique "
+                         "FROM sante.troncon", cx)
         tr["min"] = tr["longueur_m"] / 1000 / tr["vitesse_kmh"] * 60
     retour = tr[~tr["sens_unique"]].rename(columns={"a": "b", "b": "a"})
     arcs = pd.concat([tr[["a", "b", "min"]], retour[["a", "b", "min"]]])
@@ -172,13 +171,35 @@ def dijkstra_niveau(arcs, ids, etab):
     return dist[:n], racine[:n]
 
 
+def points(cx, mode, types_en_plus=()):
+    """Hexagones et établissements inclus (plus ceux des types demandés), avec leur nœud
+    et leur distance de raccordement dans le graphe du mode."""
+    plus = ", ".join(f"'{t}'" for t in types_en_plus) or "NULL"
+    col, noeud = ("id_noeud_pieton", "noeud_pieton") if mode == "marche" else ("id_noeud", "noeud")
+    h3 = pd.read_sql(f"""SELECT m.h3_index, m.{col} AS id_noeud, ST_Distance(ST_Centroid(m.geom), n.geom) AS d
+                         FROM sante.maille_h3 m JOIN sante.{noeud} n ON n.id_noeud = m.{col}
+                         ORDER BY m.h3_index""", cx)
+    etab = pd.read_sql(f"""SELECT e.id_etab, e.id_source, e.code_niveau, e.precision_geom, e.{col} AS id_noeud,
+                                  ST_Distance(e.geom, n.geom) AS d
+                           FROM sante.etablissement e JOIN sante.type_etablissement t USING (code_type)
+                           JOIN sante.{noeud} n ON n.id_noeud = e.{col}
+                           WHERE t.inclus_analyse OR e.code_type IN ({plus}) ORDER BY e.id_etab""", cx)
+    return h3, etab
+
+
+def calculer(graphe_mode, h3, etab, mode):
+    """Temps (min) de chaque hexagone vers l'établissement le plus proche parmi « etab »,
+    raccordements compris ; renvoie aussi l'identifiant de cet établissement (-1 si aucun)."""
+    arcs, ids = graphe_mode
+    v = VITESSE_MARCHE_KMH if mode == "marche" else VITESSE_RACCORD_VOITURE
+    dist, racine = dijkstra_niveau(arcs, ids, etab.assign(raccord_min=etab["d"] / 1000 / v * 60))
+    i = ids.get_indexer(h3["id_noeud"])        # -1 si le nœud n'est pas dans le graphe
+    t = np.where(i >= 0, dist[i] + h3["d"].to_numpy() / 1000 / v * 60, np.inf)
+    return t, np.where(i >= 0, racine[i], -1)
+
+
 def temps_acces(cx):
     t0 = time.time()
-    h3 = pd.read_sql("""SELECT m.h3_index, m.id_noeud, ST_Distance(ST_Centroid(m.geom), n.geom) AS d
-                        FROM sante.maille_h3 m JOIN sante.noeud n USING (id_noeud)""", cx)
-    etab = pd.read_sql("""SELECT e.id_etab, e.code_niveau, e.id_noeud, ST_Distance(e.geom, n.geom) AS d
-                          FROM sante.etablissement e JOIN sante.type_etablissement t USING (code_type)
-                          JOIN sante.noeud n USING (id_noeud) WHERE t.inclus_analyse""", cx)
     # (niveau, couverture) par mode. Non stricte : les établissements du niveau ou supérieurs.
     calculs = {"voiture": [(1, "stricte"), (2, "stricte"), (3, "stricte"), (2, "non_stricte")],
                "marche": [(1, "stricte"), (1, "non_stricte")]}
@@ -186,19 +207,12 @@ def temps_acces(cx):
     for mode, liste in calculs.items():
         arcs, ids = graphe(cx, mode)
         info[mode] = (len(ids), len(arcs))
-        v_raccord = VITESSE_MARCHE_KMH if mode == "marche" else VITESSE_RACCORD_VOITURE
-        ih = ids.get_indexer(h3["id_noeud"])  # -1 si le nœud n'est pas dans le graphe piéton
-        r_h3 = h3["d"].to_numpy() / 1000 / v_raccord * 60
+        h3, etab = points(cx, mode)
         for niv, couv in liste:
             garde = etab["code_niveau"] == niv if couv == "stricte" else etab["code_niveau"] >= niv
-            et = etab[garde].assign(raccord_min=lambda x: x["d"] / 1000 / v_raccord * 60)
-            dist, racine = dijkstra_niveau(arcs, ids, et)
-            ok = ih >= 0
-            t = np.full(len(h3), np.inf)
-            t[ok] = dist[ih[ok]] + r_h3[ok]
-            rac = np.full(len(h3), -1)
-            rac[ok] = racine[ih[ok]]
-            ok &= np.isfinite(t) & (rac >= 0)
+            et = etab[garde]
+            t, rac = calculer((arcs, ids), h3, et, mode)
+            ok = np.isfinite(t) & (rac >= 0)
             stats[(niv, mode, couv)] = {"etab": len(et), "injoignables": int((~ok).sum())}
             k = int(ok.sum())
             lignes += list(zip(h3["h3_index"][ok].tolist(), [niv] * k, [mode] * k, [couv] * k,
@@ -283,7 +297,9 @@ def rapport(cx, t_tampon, t_reseau, info, stats):
           f"{VITESSE_RACCORD_VOITURE} km/h en voiture. Couverture stricte (règle du cadrage) : un établissement "
           "ne couvre que son niveau. Couverture non stricte (comparaison prévue au cadrage) : les établissements "
           "de niveau supérieur couvrent aussi le niveau étudié.", "",
-          "Niveau 1 = centres de santé et dispensaires du Ministère + cabinets médicaux OSM (cadrage, Phase 0). "
+          "Niveau 1 = centres de santé et dispensaires publics (Ministère, complétés par le PDF de niveau 1) ; "
+          "les cabinets privés sont comparés à part (`rapport_zones.md`). Niveaux 2 et 3 = hôpitaux et cliniques "
+          "du PDF de niveau 2. "
           "Les centres de santé OSM restent exclus pour ne pas compter deux fois les centres du Ministère.", "",
           "## Géotraitement vectoriel (PostGIS)", "",
           f"`ST_Buffer` (rayon du scénario) → `ST_Union` par scénario → `ST_Intersection` avec la région : table "
@@ -293,7 +309,8 @@ def rapport(cx, t_tampon, t_reseau, info, stats):
               ("voiture", K.nombre(info["voiture"][0]), K.nombre(info["voiture"][1]),
                "sens uniques respectés, vitesse du tronçon"),
               ("marche", K.nombre(info["marche"][0]), K.nombre(info["marche"][1]),
-               f"autoroutes exclues, double sens, {VITESSE_MARCHE_KMH} km/h")]), "",
+               f"réseau piéton complet (chemins, sentiers, escaliers), sans autoroutes, double sens, "
+               f"{VITESSE_MARCHE_KMH} km/h")]), "",
           f"Dijkstra multi-source (graphe inversé, super-nœud relié aux établissements) : {t_reseau:.0f} s. "
           "Table `temps_acces` : temps et établissement le plus proche par hexagone, niveau et mode.", "",
           *K.tableau(["Niveau", "Mode", "Couverture", "Établissements", "Hexagones injoignables"],

@@ -1,6 +1,6 @@
 # Rapport d'accessibilité — règles du référentiel, géotraitement et réseau
 
-Exécuté le 2026-11-19 20:34 UTC par `scripts/01_accessibilite.py`. Couches en EPSG:26191.
+Exécuté le 2026-12-02 22:09 UTC par `scripts/01_accessibilite.py`. Couches en EPSG:26191.
 
 ## Règles métier
 
@@ -34,7 +34,7 @@ Source : *Référentiel de programmation des équipements publics et privés d'i
 
 Raccordement centre d'hexagone → route et route → établissement : 4.6 km/h à pied, 20 km/h en voiture. Couverture stricte (règle du cadrage) : un établissement ne couvre que son niveau. Couverture non stricte (comparaison prévue au cadrage) : les établissements de niveau supérieur couvrent aussi le niveau étudié.
 
-Niveau 1 = centres de santé et dispensaires du Ministère + cabinets médicaux OSM (cadrage, Phase 0). Les centres de santé OSM restent exclus pour ne pas compter deux fois les centres du Ministère.
+Niveau 1 = centres de santé et dispensaires publics (Ministère, complétés par le PDF de niveau 1) ; les cabinets privés sont comparés à part (`rapport_zones.md`). Niveaux 2 et 3 = hôpitaux et cliniques du PDF de niveau 2. Les centres de santé OSM restent exclus pour ne pas compter deux fois les centres du Ministère.
 
 ## Géotraitement vectoriel (PostGIS)
 
@@ -45,33 +45,33 @@ Niveau 1 = centres de santé et dispensaires du Ministère + cabinets médicaux 
 | Mode | Nœuds | Arcs | Règles |
 | --- | --- | --- | --- |
 | voiture | 228 054 | 590 094 | sens uniques respectés, vitesse du tronçon |
-| marche | 227 304 | 629 562 | autoroutes exclues, double sens, 4.6 km/h |
+| marche | 248 977 | 692 902 | réseau piéton complet (chemins, sentiers, escaliers), sans autoroutes, double sens, 4.6 km/h |
 
-Dijkstra multi-source (graphe inversé, super-nœud relié aux établissements) : 33 s. Table `temps_acces` : temps et établissement le plus proche par hexagone, niveau et mode.
+Dijkstra multi-source (graphe inversé, super-nœud relié aux établissements) : 38 s. Table `temps_acces` : temps et établissement le plus proche par hexagone, niveau et mode.
 
 | Niveau | Mode | Couverture | Établissements | Hexagones injoignables |
 | --- | --- | --- | --- | --- |
-| 1 | voiture | stricte | 431 | 5 |
-| 2 | voiture | stricte | 131 | 5 |
-| 3 | voiture | stricte | 5 | 5 |
-| 2 | voiture | non stricte | 136 | 5 |
-| 1 | marche | stricte | 431 | 68 |
-| 1 | marche | non stricte | 567 | 68 |
+| 1 | voiture | stricte | 434 | 5 |
+| 2 | voiture | stricte | 165 | 5 |
+| 3 | voiture | stricte | 4 | 5 |
+| 2 | voiture | non stricte | 169 | 5 |
+| 1 | marche | stricte | 434 | 0 |
+| 1 | marche | non stricte | 603 | 0 |
 
 ## Population couverte (population 2024 : 7 688 968)
 
 | Scénario | Normatif | Couverte (tampon) | Couverte (réseau) | Non couverte (réseau) | Dans le tampon mais hors d'atteinte par le réseau |
 | --- | --- | --- | --- | --- | --- |
-| N1_VOITURE_15 | non | 98.7 % | 99.0 % | 77 231 | 61 511 |
-| N1_MARCHE_30 | oui | 78.1 % | 66.5 % | 2 561 342 | 925 862 |
-| N1_MARCHE_30_NS | non | 78.8 % | 68.4 % | 2 418 352 | 843 087 |
-| N2_VOITURE_15 | non | 77.6 % | 82.1 % | 1 377 176 | 27 470 |
-| N2_VOITURE_30 | non | 88.0 % | 93.7 % | 482 033 | 7 743 |
-| N2_VOITURE_45 | non | 93.9 % | 98.7 % | 100 449 | 2 401 |
-| N2_VOITURE_30_NS | non | 88.0 % | 93.7 % | 482 033 | 7 743 |
-| N3_VOITURE_15 | non | 36.5 % | 46.6 % | 4 105 427 | 1 552 |
-| N3_VOITURE_30 | non | 56.6 % | 68.5 % | 2 418 647 | 298 |
-| N3_VOITURE_45 | non | 65.4 % | 73.8 % | 2 017 527 | 0 |
+| N1_VOITURE_15 | non | 98.7 % | 99.0 % | 74 351 | 58 872 |
+| N1_MARCHE_30 | oui | 79.3 % | 68.2 % | 2 443 230 | 890 751 |
+| N1_MARCHE_30_NS | non | 80.4 % | 70.0 % | 2 304 308 | 847 905 |
+| N2_VOITURE_15 | non | 82.4 % | 85.6 % | 1 104 985 | 27 850 |
+| N2_VOITURE_30 | non | 90.7 % | 94.6 % | 413 715 | 12 979 |
+| N2_VOITURE_45 | non | 95.4 % | 98.7 % | 102 692 | 6 080 |
+| N2_VOITURE_30_NS | non | 90.7 % | 94.6 % | 413 715 | 12 979 |
+| N3_VOITURE_15 | non | 33.7 % | 46.3 % | 4 126 930 | 697 |
+| N3_VOITURE_30 | non | 54.6 % | 66.9 % | 2 548 240 | 1 850 |
+| N3_VOITURE_45 | non | 64.9 % | 72.8 % | 2 090 416 | 0 |
 
 La dernière colonne mesure l'erreur d'une analyse à vol d'oiseau. Les scénarios _NS (couverture non stricte) mesurent l'effet de la règle de couverture stricte du cadrage.
 
@@ -79,29 +79,29 @@ La dernière colonne mesure l'erreur d'une analyse à vol d'oiseau. Les scénari
 
 | Province | Population | Hors norme (> 30 min à pied) | Part | Temps moyen pondéré |
 | --- | --- | --- | --- | --- |
-| El Jadida | 907 908 | 428 196 | 47.2 % | 45 min |
-| Nouaceur | 657 615 | 369 929 | 56.3 % | 35 min |
-| Casablanca | 3 218 037 | 346 634 | 10.8 % | 15 min |
-| Settat | 648 183 | 337 701 | 52.1 % | 47 min |
-| Sidi Bennour | 451 930 | 295 853 | 65.5 % | 55 min |
-| Berrechid | 639 314 | 280 800 | 43.9 % | 35 min |
-| Mohammedia | 511 218 | 204 634 | 40.0 % | 27 min |
-| Benslimane | 275 570 | 157 928 | 57.3 % | 52 min |
-| Médiouna | 341 285 | 139 668 | 40.9 % | 30 min |
+| El Jadida | 914 367 | 465 895 | 51.0 % | 46 min |
+| Settat | 652 292 | 321 440 | 49.3 % | 45 min |
+| Nouaceur | 672 324 | 313 662 | 46.7 % | 31 min |
+| Casablanca | 3 218 037 | 300 408 | 9.3 % | 14 min |
+| Sidi Bennour | 451 930 | 297 947 | 65.9 % | 56 min |
+| Berrechid | 640 657 | 257 872 | 40.3 % | 32 min |
+| Mohammedia | 514 057 | 197 194 | 38.4 % | 26 min |
+| Benslimane | 279 517 | 162 828 | 58.3 % | 50 min |
+| Médiouna | 345 787 | 125 984 | 36.4 % | 27 min |
 
 ## Équilibre des classes (hexagones habités) — choix de la cible du modèle
 
 | Scénario | Hexagones habités | Zones blanches (réseau) | Part |
 | --- | --- | --- | --- |
-| N1_VOITURE_15 | 7288 | 278 | 3.8 % |
-| N1_MARCHE_30 | 7252 | 5824 | 80.3 % |
-| N1_MARCHE_30_NS | 7252 | 5784 | 79.8 % |
-| N2_VOITURE_15 | 7288 | 4121 | 56.5 % |
-| N2_VOITURE_30 | 7288 | 1563 | 21.4 % |
-| N2_VOITURE_45 | 7288 | 343 | 4.7 % |
-| N2_VOITURE_30_NS | 7288 | 1563 | 21.4 % |
-| N3_VOITURE_15 | 7288 | 6789 | 93.2 % |
-| N3_VOITURE_30 | 7288 | 5561 | 76.3 % |
-| N3_VOITURE_45 | 7288 | 4360 | 59.8 % |
+| N1_VOITURE_15 | 7288 | 258 | 3.5 % |
+| N1_MARCHE_30 | 7290 | 5735 | 78.7 % |
+| N1_MARCHE_30_NS | 7290 | 5682 | 77.9 % |
+| N2_VOITURE_15 | 7288 | 3514 | 48.2 % |
+| N2_VOITURE_30 | 7288 | 1323 | 18.2 % |
+| N2_VOITURE_45 | 7288 | 376 | 5.2 % |
+| N2_VOITURE_30_NS | 7288 | 1323 | 18.2 % |
+| N3_VOITURE_15 | 7288 | 6866 | 94.2 % |
+| N3_VOITURE_30 | 7288 | 5700 | 78.2 % |
+| N3_VOITURE_45 | 7288 | 4511 | 61.9 % |
 
 Carte : `preuves/carte_temps_acces.png`.

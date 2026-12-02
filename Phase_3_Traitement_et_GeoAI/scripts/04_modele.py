@@ -12,15 +12,15 @@ quels facteurs l'expliquent ? (repérage de zones à risque, appui au choix des 
 Protocole :
   1. Découpage SPATIAL : 25 % des blocs H3 de résolution 5 (~250 km²) forment le jeu de test,
      tenu à l'écart jusqu'à l'évaluation finale (GroupShuffleSplit, graine fixe).
-  2. Réglage des hyperparamètres par validation croisée spatiale sur l'entraînement
-     (GroupKFold, 5 plis, groupes = blocs). La même CV avec plis ALÉATOIRES est calculée
-     pour mesurer l'optimisme dû à l'autocorrélation spatiale.
-  3. Modèles : classe majoritaire (baseline triviale), régression logistique sur 2 variables
-     (baseline simple), forêt aléatoire, gradient boosting (HistGradientBoosting, principal).
-  4. Évaluation sur le test : précision, rappel, F1 des deux classes, F1 macro, exactitude
-     équilibrée, ROC-AUC, PR-AUC de la classe minoritaire, matrice de confusion, rappel
-     pondéré par la population ; importance par permutation ; I de Moran des résidus.
-  5. Import PostGIS : sante.modele_geoai (métadonnées), sante.prediction_h3 (couche dérivée).
+  2. Modèles : classe majoritaire et régression logistique sur 2 variables (baselines),
+     régression logistique complète, forêt aléatoire, extra-trees, gradient boosting.
+  3. Hyperparamètres réglés par validation croisée spatiale (GroupKFold, 5 plis) ; la même
+     CV avec plis ALÉATOIRES mesure l'optimisme dû à l'autocorrélation spatiale.
+  4. Seuil de décision choisi sur les prédictions hors pli de l'entraînement.
+  5. Modèle principal : meilleur F1 macro hors pli sur l'entraînement (jamais sur le test).
+  6. Apport des variables de bâti (avec / sans) et stabilité sur 10 autres découpages.
+  7. Évaluation sur le test, importance par permutation, I de Moran des résidus.
+  8. Import PostGIS : sante.modele_geoai (métadonnées), sante.prediction_h3 (couche dérivée).
 """
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ import subprocess
 import sys
 import time
 from datetime import datetime, timezone
+from importlib import import_module
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -39,52 +40,82 @@ import joblib  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from psycopg2.extras import Json, execute_values  # noqa: E402
+from sklearn.base import clone  # noqa: E402
 from sklearn.dummy import DummyClassifier  # noqa: E402
-from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier  # noqa: E402
+from sklearn.ensemble import (ExtraTreesClassifier, HistGradientBoostingClassifier,  # noqa: E402
+                              RandomForestClassifier)
 from sklearn.inspection import permutation_importance  # noqa: E402
 from sklearn.linear_model import LogisticRegression  # noqa: E402
 from sklearn.metrics import (average_precision_score, balanced_accuracy_score, confusion_matrix,  # noqa: E402
                              f1_score, precision_score, recall_score, roc_auc_score)
-from sklearn.model_selection import GridSearchCV, GroupKFold, GroupShuffleSplit, KFold, cross_val_score  # noqa: E402
+from sklearn.model_selection import (GridSearchCV, GroupKFold, GroupShuffleSplit, KFold,  # noqa: E402
+                                     cross_val_predict, cross_val_score)
 from sklearn.pipeline import make_pipeline  # noqa: E402
 from sklearn.preprocessing import StandardScaler  # noqa: E402
 
-from importlib import import_module  # noqa: E402
-
-FEATURES = import_module("03_features").FEATURES
+_variables = import_module("03_features")
+FEATURES, VARIABLES_BASE = _variables.FEATURES, _variables.VARIABLES_BASE
 GRAINE = 42
 PART_TEST = 0.25
-SEUIL = 0.5
+SEUILS = np.round(np.arange(0.10, 0.91, 0.01), 2)
+N_DECOUPAGES = 10
 CIBLE = "hors_norme : temps à pied > 30 min vers le centre de niveau 1 le plus proche (scénario N1_MARCHE_30)"
 VARIABLES_BASELINE = ["log_pop_k1", "dist_ville_m"]
+DECOUPAGE = (f"spatial : {PART_TEST:.0%} des blocs H3 r5 en test (GroupShuffleSplit, graine {GRAINE}) ; "
+             "réglage et seuil par GroupKFold 5 plis sur l'entraînement")
 
 
 def charger():
     # ORDER BY : l'ordre des lignes doit être fixe, sinon la forêt aléatoire (bootstrap) varie
     # d'un rechargement de la base à l'autre malgré la graine
-    df = pd.read_sql("SELECT * FROM sante.feature_h3 ORDER BY h3_index", K.moteur())
-    return df
+    return pd.read_sql("SELECT * FROM sante.feature_h3 ORDER BY h3_index", K.moteur())
 
 
-def decouper(df):
-    gss = GroupShuffleSplit(n_splits=1, test_size=PART_TEST, random_state=GRAINE)
+def decouper(df, graine=GRAINE):
+    gss = GroupShuffleSplit(n_splits=1, test_size=PART_TEST, random_state=graine)
     i_train, i_test = next(gss.split(df, df["hors_norme"], groups=df["bloc_h3_r5"]))
     return df.iloc[i_train].reset_index(drop=True), df.iloc[i_test].reset_index(drop=True)
 
 
 def modeles():
+    """nom : (rôle, estimateur, grille, variables)."""
+    logistique = make_pipeline(StandardScaler(), LogisticRegression(class_weight="balanced", max_iter=5000))
+    foret = dict(n_estimators=400, class_weight="balanced", n_jobs=-1, random_state=GRAINE)
+    grille_foret = {"max_depth": [8, 16, None], "min_samples_leaf": [5, 20, 50], "max_features": ["sqrt", 0.5]}
     return {
         "classe_majoritaire": ("baseline", DummyClassifier(strategy="most_frequent"), None, ["log_pop"]),
-        "logistique_2_variables": ("baseline", make_pipeline(
-            StandardScaler(), LogisticRegression(class_weight="balanced", max_iter=1000)), None, VARIABLES_BASELINE),
-        "foret_aleatoire": ("principal", RandomForestClassifier(
-            n_estimators=400, class_weight="balanced", n_jobs=-1, random_state=GRAINE),
-            {"max_depth": [8, 16, None], "min_samples_leaf": [5, 20]}, FEATURES),
+        "logistique_2_variables": ("baseline", logistique, None, VARIABLES_BASELINE),
+        "logistique_complete": ("principal", clone(logistique),
+                                {"logisticregression__C": [0.01, 0.1, 1, 10]}, FEATURES),
+        "foret_aleatoire": ("principal", RandomForestClassifier(**foret), grille_foret, FEATURES),
+        "extra_trees": ("principal", ExtraTreesClassifier(**foret), grille_foret, FEATURES),
         "gradient_boosting": ("principal", HistGradientBoostingClassifier(
-            class_weight="balanced", max_iter=400, early_stopping=False, random_state=GRAINE),
-            {"learning_rate": [0.03, 0.1], "max_leaf_nodes": [15, 31], "min_samples_leaf": [20, 60],
-             "l2_regularization": [0.0, 1.0]}, FEATURES),
+            class_weight="balanced", early_stopping=False, random_state=GRAINE),
+            {"learning_rate": [0.02, 0.05, 0.1], "max_iter": [200, 400], "max_leaf_nodes": [7, 15, 31],
+             "min_samples_leaf": [20, 60], "l2_regularization": [0.0, 1.0]}, FEATURES),
     }
+
+
+def entrainer(est, grille, variables, train):
+    """Réglage et choix du seuil, sur l'entraînement seulement."""
+    X, y, g = train[variables], train["hors_norme"], train["bloc_h3_r5"]
+    gkf = GroupKFold(n_splits=5)
+    hp = {}
+    if grille:
+        gs = GridSearchCV(clone(est), grille, scoring="f1_macro", cv=gkf, n_jobs=-1)
+        gs.fit(X, y, groups=g)
+        est, hp = gs.best_estimator_, gs.best_params_
+    else:
+        est = clone(est).fit(X, y)
+    hors_pli = cross_val_predict(est, X, y, groups=g, cv=gkf, method="predict_proba")[:, 1]
+    scores = [f1_score(y, (hors_pli >= s).astype(int), average="macro", zero_division=0) for s in SEUILS]
+    cv_s = cross_val_score(est, X, y, groups=g, cv=gkf, scoring="f1_macro").mean()
+    cv_a = cross_val_score(est, X, y, cv=KFold(5, shuffle=True, random_state=GRAINE), scoring="f1_macro").mean()
+    return {"estimateur": est, "features": variables,
+            "algorithme": type(est[-1] if hasattr(est, "steps") else est).__name__,
+            "hyperparametres": {k: (v.item() if isinstance(v, np.generic) else v) for k, v in hp.items()},
+            "seuil": float(SEUILS[int(np.argmax(scores))]), "cv_seuil": float(max(scores)),
+            "cv_spatial": float(cv_s), "cv_aleatoire": float(cv_a)}
 
 
 def metriques(y, p, proba, pop):
@@ -99,6 +130,29 @@ def metriques(y, p, proba, pop):
         "rappel_pondere_pop_test": float(pop[(y == 1) & (p == 1)].sum() / pop[y == 1].sum()),
         "matrice_confusion": {"vn": int(vn), "fp": int(fp), "fn": int(fn), "vp": int(vp)},
     }
+
+
+def evaluer(r, test):
+    proba = r["estimateur"].predict_proba(test[r["features"]])[:, 1]
+    y, pop = test["hors_norme"].to_numpy(), test["pop_2024"].to_numpy()
+    r["metriques"] = metriques(y, (proba >= r["seuil"]).astype(int), proba, pop)
+    return r
+
+
+def stabilite(df, res):
+    """Mêmes réglages sur d'autres découpages spatiaux : moyenne et écart-type sur chaque test."""
+    out = {}
+    for nom, r in res.items():
+        f1, auc = [], []
+        for graine in range(N_DECOUPAGES):
+            train, test = decouper(df, graine)
+            est = clone(r["estimateur"]).fit(train[r["features"]], train["hors_norme"])
+            proba = est.predict_proba(test[r["features"]])[:, 1]
+            y = test["hors_norme"]
+            f1.append(f1_score(y, (proba >= r["seuil"]).astype(int), average="macro", zero_division=0))
+            auc.append(roc_auc_score(y, proba) if len(set(proba)) > 1 else 0.5)
+        out[nom] = (np.mean(f1), np.std(f1), np.mean(auc), np.std(auc))
+    return out
 
 
 def moran_residus(hexs, residus):
@@ -127,11 +181,12 @@ def version_git():
 def figures(res, test, principal, importance):
     import matplotlib
     matplotlib.use("Agg")
+    import matplotlib.patches as mpatches
     import matplotlib.pyplot as plt
     import geopandas as gpd
 
-    fig, axes = plt.subplots(1, len(res), figsize=(4.2 * len(res), 3.8))
-    for ax, (nom, r) in zip(axes, res.items()):
+    fig, axes = plt.subplots(2, 3, figsize=(13, 8))
+    for ax, (nom, r) in zip(axes.flat, res.items()):
         m = r["metriques"]["matrice_confusion"]
         mat = np.array([[m["vn"], m["fp"]], [m["fn"], m["vp"]]])
         ax.imshow(mat, cmap="Blues")
@@ -145,10 +200,10 @@ def figures(res, test, principal, importance):
     fig.savefig(K.PREUVES / "matrice_confusion.png", dpi=130)
     plt.close(fig)
 
-    fig, ax = plt.subplots(figsize=(7, 5))
+    fig, ax = plt.subplots(figsize=(7, 6))
     imp = importance.sort_values("moyenne")
     ax.barh(imp.index, imp["moyenne"], xerr=imp["ecart_type"], color="#4575b4")
-    ax.set_xlabel("baisse du F1 macro quand la variable est permutée (jeu de test)")
+    ax.set_xlabel("baisse de ROC-AUC quand la variable est permutée (jeu de test)")
     ax.set_title(f"Importance par permutation — {principal}")
     fig.tight_layout()
     fig.savefig(K.PREUVES / "importance_variables.png", dpi=130)
@@ -163,14 +218,13 @@ def figures(res, test, principal, importance):
            legend_kwds={"label": "probabilité « hors norme »", "shrink": 0.6})
     axes[0].set_title("Probabilité prédite (tous les hexagones habités)")
     pal = {"VP": "#d73027", "VN": "#1a9850", "FP": "#fdae61", "FN": "#4575b4"}
+    noms = {"VP": "vrai hors norme", "VN": "vrai desservi", "FP": "faux hors norme", "FN": "hors norme manqué"}
     g[g["jeu"] == "train"].plot(ax=axes[1], color="#e0e0e0", linewidth=0)
     for k, c in pal.items():
-        g[(g["jeu"] == "test") & (g["erreur"] == k)].plot(ax=axes[1], color=c, linewidth=0, label=k)
-    import matplotlib.patches as mpatches
+        g[(g["jeu"] == "test") & (g["erreur"] == k)].plot(ax=axes[1], color=c, linewidth=0)
     axes[1].legend(handles=[mpatches.Patch(color="#e0e0e0", label="entraînement")] +
-                   [mpatches.Patch(color=c, label={"VP": "vrai hors norme", "VN": "vrai desservi",
-                                                   "FP": "faux hors norme", "FN": "hors norme manqué"}[k])
-                    for k, c in pal.items()], loc="lower left", fontsize=8, frameon=False)
+                   [mpatches.Patch(color=c, label=noms[k]) for k, c in pal.items()],
+                   loc="lower left", fontsize=8, frameon=False)
     axes[1].set_title("Jeu de test spatial : erreurs du modèle")
     for ax in axes:
         prov.boundary.plot(ax=ax, color="#555", linewidth=0.5)
@@ -180,33 +234,27 @@ def figures(res, test, principal, importance):
     plt.close(fig)
 
 
-def importer(cx, df_all, train, test, res, principal, version):
+def importer(cx, train, test, res, principal, version):
+    cles = ("precision_test", "rappel_test", "f1_test", "f1_desservi_test", "f1_macro_test",
+            "exactitude_equilibree_test", "roc_auc_test", "pr_auc_desservi_test", "rappel_pondere_pop_test")
     with cx, cx.cursor() as cur:
         cur.execute((K.SQL / "schema_modele.sql").read_text(encoding="utf-8"))
         ids = {}
         for nom, r in res.items():
             m = r["metriques"]
-            cur.execute("""
+            cur.execute(f"""
                 INSERT INTO sante.modele_geoai (nom, role, algorithme, hyperparametres, features, cible, decoupage,
-                    n_train, n_test, seuil_decision, precision_test, rappel_test, f1_test, f1_desservi_test,
-                    f1_macro_test, exactitude_equilibree_test, roc_auc_test, pr_auc_desservi_test,
-                    rappel_pondere_pop_test, matrice_confusion, f1_macro_cv_spatial, f1_macro_cv_aleatoire,
-                    version_donnees)
-                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id_modele""",
-                (nom, r["role"], r["algorithme"], Json(r["hyperparametres"]), r["features"], CIBLE,
-                 f"spatial : {PART_TEST:.0%} des blocs H3 r5 en test (GroupShuffleSplit, graine {GRAINE}) ; "
-                 "réglage par GroupKFold 5 plis sur l'entraînement",
-                 len(train), len(test), SEUIL,
-                 *[float(m[k]) for k in ("precision_test", "rappel_test", "f1_test", "f1_desservi_test",
-                                         "f1_macro_test", "exactitude_equilibree_test", "roc_auc_test",
-                                         "pr_auc_desservi_test", "rappel_pondere_pop_test")],
-                 Json(m["matrice_confusion"]), r.get("cv_spatial"), r.get("cv_aleatoire"), version))
+                    n_train, n_test, seuil_decision, {', '.join(cles)}, matrice_confusion,
+                    f1_macro_cv_spatial, f1_macro_cv_aleatoire, version_donnees)
+                VALUES ({', '.join(['%s'] * 23)}) RETURNING id_modele""",
+                (nom, r["role"], r["algorithme"], Json(r["hyperparametres"]), r["features"], CIBLE, DECOUPAGE,
+                 len(train), len(test), r["seuil"], *[float(m[k]) for k in cles], Json(m["matrice_confusion"]),
+                 r["cv_spatial"], r["cv_aleatoire"], version))
             ids[nom] = cur.fetchone()[0]
-        r = res[principal]
-        lignes = []
+        r, lignes = res[principal], []
         for jeu, d in (("train", train), ("test", test)):
-            proba = r["estimateur"].predict_proba(d[FEATURES])[:, 1]
-            pred = (proba >= SEUIL).astype(int)
+            proba = r["estimateur"].predict_proba(d[r["features"]])[:, 1]
+            pred = (proba >= r["seuil"]).astype(int)
             y = d["hors_norme"].to_numpy()
             err = np.where(pred == y, np.where(y == 1, "VP", "VN"), np.where(pred == 1, "FP", "FN"))
             lignes += list(zip(d["h3_index"], [ids[principal]] * len(d), [jeu] * len(d), y.tolist(),
@@ -219,19 +267,17 @@ def importer(cx, df_all, train, test, res, principal, version):
     return ids
 
 
-def rapport(df, train, test, res, principal, importance, moran, ids, duree, version):
+def rapport(df, train, test, res, principal, sans, stab, importance, moran, ids, duree, version):
     pct = lambda s: f"{100 * s.mean():.1f} %"  # noqa: E731
-    lignes = []
-    for nom, r in res.items():
-        m = r["metriques"]
-        lignes.append((nom, r["role"], f"{m['precision_test']:.3f}", f"{m['rappel_test']:.3f}", f"{m['f1_test']:.3f}",
-                       f"{m['f1_desservi_test']:.3f}", f"**{m['f1_macro_test']:.3f}**",
-                       f"{m['exactitude_equilibree_test']:.3f}", f"{m['roc_auc_test']:.3f}",
-                       f"{m['pr_auc_desservi_test']:.3f}", f"{m['rappel_pondere_pop_test']:.3f}"))
+    colonnes = ["F1 macro", "Exactitude équilibrée", "F1 desservi", "F1 hors norme", "ROC-AUC", "PR-AUC desservi",
+                "Rappel pondéré population"]
+    cles = ("f1_macro_test", "exactitude_equilibree_test", "f1_desservi_test", "f1_test", "roc_auc_test",
+            "pr_auc_desservi_test", "rappel_pondere_pop_test")
+    tm = lambda m: [f"{m[k]:.3f}" for k in cles]  # noqa: E731
     p = res[principal]
     md = ["# Rapport du modèle Geo-AI — zones hors norme d'accès au premier recours", "",
           f"Exécuté le {datetime.now(timezone.utc):%Y-%m-%d %H:%M UTC} par `scripts/04_modele.py` ({duree:.0f} s), "
-          f"données du commit `{version}`.", "",
+          f"code au commit `{version}`.", "",
           "## Formulation", "",
           "| | |", "| --- | --- |",
           "| Tâche | classification binaire supervisée |",
@@ -239,106 +285,102 @@ def rapport(df, train, test, res, principal, importance, moran, ids, duree, vers
           f"| Cible | {CIBLE} ; norme du référentiel EPPIG 2016 (CSU : 2,3 km / 30 mn) |",
           "| Classe positive | hors norme (1) ; classe minoritaire : desservi (0) |",
           f"| Variables | {len(FEATURES)} variables de contexte : {', '.join(f'`{f}`' for f in FEATURES)} |",
-          "| Exclues (fuite) | toute distance, tout nombre ou temps lié aux établissements ; la distance de "
-          "raccordement de l'hexagone au réseau (elle entre dans le calcul de la cible) ; les coordonnées |", "",
+          "| Exclues (fuite) | toute distance, tout nombre ou temps lié aux établissements, y compris les points "
+          "d'intérêt de santé ; la distance de raccordement au réseau ; les coordonnées |", "",
           "## Jeux d'entraînement et de test", "",
           *K.tableau(["Jeu", "Hexagones", "Blocs H3 r5", "Hors norme", "Population 2024"], [
-              ("entraînement", len(train), train["bloc_h3_r5"].nunique(), pct(train["hors_norme"]),
-               K.nombre(train["pop_2024"].sum())),
-              ("test", len(test), test["bloc_h3_r5"].nunique(), pct(test["hors_norme"]),
-               K.nombre(test["pop_2024"].sum()))]), "",
-          f"Découpage **spatial** : {PART_TEST:.0%} des blocs H3 de résolution 5 (≈ 250 km²) tenus à l'écart "
-          f"(graine {GRAINE}), jamais utilisés pour le réglage. Un hexagone et ses voisins sont donc du même côté.", "",
+              (n, len(d), d["bloc_h3_r5"].nunique(), pct(d["hors_norme"]), K.nombre(d["pop_2024"].sum()))
+              for n, d in (("entraînement", train), ("test", test))]), "",
+          f"{DECOUPAGE}.", "",
           "## Résultats sur le jeu de test", "",
-          *K.tableau(["Modèle", "Rôle", "Précision", "Rappel", "F1 hors norme", "F1 desservi", "F1 macro",
-                      "Exactitude équilibrée", "ROC-AUC", "PR-AUC desservi", "Rappel pondéré population"], lignes), "",
-          "Le F1 de la classe « hors norme » est trompeur ici (80 % des hexagones) : la classe majoritaire seule "
-          "atteint déjà un F1 élevé sans rien apprendre. Les critères de comparaison sont le **F1 macro**, "
-          "l'**exactitude équilibrée** et la **PR-AUC de la classe desservie**.", "",
-          "Matrices de confusion : `preuves/matrice_confusion.png`. Carte des erreurs : `preuves/carte_predictions.png`.",
-          "", "## Validation croisée : spatiale contre aléatoire (entraînement)", "",
-          *K.tableau(["Modèle", "F1 macro, CV spatiale (GroupKFold)", "F1 macro, CV aléatoire (KFold)", "Écart"],
+          *K.tableau(["Modèle", "Seuil", *colonnes],
+                     [(f"**{n}**" if n == principal else n, r["seuil"], *tm(r["metriques"]))
+                      for n, r in res.items()]), "",
+          "La classe « hors norme » est très majoritaire : son F1 seul est trompeur. Les critères de comparaison "
+          "sont le **F1 macro**, l'**exactitude équilibrée** et la **PR-AUC de la classe desservie**.", "",
+          "## Validation croisée sur l'entraînement", "",
+          *K.tableau(["Modèle", "Spatiale (seuil 0,5)", "Aléatoire (seuil 0,5)", "Optimisme", "Spatiale (seuil choisi)"],
                      [(n, f"{r['cv_spatial']:.3f}", f"{r['cv_aleatoire']:.3f}",
-                       f"{r['cv_aleatoire'] - r['cv_spatial']:+.3f}")
-                      for n, r in res.items() if r.get("cv_spatial") is not None]), "",
-          "L'écart mesure l'optimisme d'une validation aléatoire : des hexagones voisins, très semblables, se "
-          "retrouvent des deux côtés. C'est la raison du découpage spatial.", "",
+                       f"{r['cv_aleatoire'] - r['cv_spatial']:+.3f}", f"{r['cv_seuil']:.3f}")
+                      for n, r in res.items()]), "",
           f"## Modèle principal retenu : `{principal}`", "",
           f"- algorithme : {p['algorithme']} ;",
-          f"- hyperparamètres (choisis par CV spatiale, critère F1 macro) : `{json.dumps(p['hyperparametres'])}` ;",
-          f"- seuil de décision : {SEUIL} (non réglé sur le test) ;",
-          f"- I de Moran des résidus sur le test (voisinage H3) : **{moran:.3f}** "
-          "(0 = erreurs sans structure spatiale ; > 0 = erreurs regroupées).", "",
-          "**Importance par permutation** (jeu de test, baisse du F1 macro, 10 répétitions) :", "",
+          f"- hyperparamètres (CV spatiale, F1 macro) : `{json.dumps(p['hyperparametres'])}` ;",
+          f"- seuil de décision : {p['seuil']} (choisi hors pli sur l'entraînement, pas sur le test) ;",
+          "- retenu pour le meilleur F1 macro hors pli sur l'entraînement ;",
+          f"- I de Moran des résidus sur le test : **{moran:.3f}** (0 = erreurs sans structure spatiale).", "",
+          "## Apport des variables de bâti, services et chemins", "",
+          "Même algorithme, même protocole, même cible.", "",
+          *K.tableau(["Variables", *colonnes],
+                     [(f"{len(VARIABLES_BASE)} de départ", *tm(sans)),
+                      (f"{len(FEATURES)} avec le bâti", *tm(p["metriques"]))]), "",
+          f"## Stabilité sur {N_DECOUPAGES} découpages spatiaux", "",
+          "Les réglages viennent du découpage principal, dont une partie se retrouve dans ces tests : valeurs "
+          "légèrement optimistes.", "",
+          *K.tableau(["Modèle", "F1 macro (moyenne ± écart-type)", "ROC-AUC (moyenne ± écart-type)"],
+                     [(n, f"{a:.3f} ± {b:.3f}", f"{c:.3f} ± {d:.3f}") for n, (a, b, c, d) in stab.items()]), "",
+          "## Importance par permutation (test, baisse de ROC-AUC, 10 répétitions)", "",
           *K.tableau(["Variable", "Importance", "Écart-type"],
-                     [(i, f"{r.moyenne:.3f}", f"{r.ecart_type:.3f}")
+                     [(i, f"{r.moyenne:.4f}", f"{r.ecart_type:.4f}")
                       for i, r in importance.sort_values("moyenne", ascending=False).iterrows()]), "",
-          "Figure : `preuves/importance_variables.png`.", "",
+          "Figures : `matrice_confusion.png`, `importance_variables.png`, `carte_predictions.png`.", "",
           "## PostGIS", "",
           f"- `sante.modele_geoai` : {len(ids)} modèles (date, algorithme, hyperparamètres, variables, découpage, "
-          "métriques de test et de CV, commit des données) ;",
+          "seuil, métriques, commit) ;",
           f"- `sante.prediction_h3` : prédiction du modèle principal (id {ids[principal]}) pour les {len(df)} "
-          "hexagones, jeu, probabilité, type d'erreur, géométrie en EPSG:26191.", "",
+          "hexagones.", "",
           "## Limites", "",
-          "- La cible est calculée, pas observée : elle hérite des hypothèses de l'étape 1 (réseau piéton limité "
-          "aux routes, vitesse uniforme de 4,6 km/h, 93 centres en position approchée).",
-          "- WorldPop date de 2020 ; il est recalé sur le RGPH 2024 au niveau communal seulement.",
-          "- Le modèle reconnaît des CONTEXTES de zone hors norme ; il ne remplace pas le calcul réseau, exact, "
-          "dès que les établissements sont connus.",
-          "- Classes déséquilibrées (80 / 20) : pondération `class_weight='balanced'`, seuil fixe à 0,5."]
+          "- La cible est calculée, pas observée : elle hérite des hypothèses de l'étape 1 (vitesse uniforme de "
+          "4,6 km/h, positions approchées d'une partie des centres, chemins OSM incomplets).",
+          "- Le modèle explique des contextes ; la liste des zones mal desservies vient du calcul réseau "
+          "(`rapport_zones.md`), pas du modèle.",
+          "- Bâtiments et services OSM sont incomplets, surtout en zone rurale.",
+          "- WorldPop date de 2020 ; il est recalé sur le RGPH 2024 au niveau communal seulement."]
     return "\n".join(md) + "\n"
 
 
 def main():
     t0 = time.time()
+    for dossier in (K.PREUVES, K.DONNEES):
+        dossier.mkdir(parents=True, exist_ok=True)
     df = charger()
     train, test = decouper(df)
     print(f"[découpage] train {len(train)} ({train['bloc_h3_r5'].nunique()} blocs), "
           f"test {len(test)} ({test['bloc_h3_r5'].nunique()} blocs)")
-    gkf = GroupKFold(n_splits=5)
     res = {}
     for nom, (role, est, grille, variables) in modeles().items():
-        print(f"[{nom}]")
-        X, y, g = train[variables], train["hors_norme"], train["bloc_h3_r5"]
-        if grille:
-            gs = GridSearchCV(est, grille, scoring="f1_macro", cv=gkf, n_jobs=-1)
-            gs.fit(X, y, groups=g)
-            est, hp = gs.best_estimator_, gs.best_params_
-        else:
-            est.fit(X, y)
-            hp = {k: v for k, v in est.get_params().items() if isinstance(v, (int, float, str, bool)) or v is None} \
-                if nom == "classe_majoritaire" else {"variables": variables, "class_weight": "balanced"}
-        cv_s = cross_val_score(est, X, y, groups=g, cv=gkf, scoring="f1_macro").mean()
-        cv_a = cross_val_score(est, X, y, cv=KFold(5, shuffle=True, random_state=GRAINE), scoring="f1_macro").mean()
-        proba = est.predict_proba(test[variables])[:, 1]
-        m = metriques(test["hors_norme"].to_numpy(), (proba >= SEUIL).astype(int), proba, test["pop_2024"].to_numpy())
-        res[nom] = {"role": role, "estimateur": est, "hyperparametres": {k: (v if not isinstance(v, np.generic)
-                    else v.item()) for k, v in hp.items()}, "features": variables, "metriques": m,
-                    "algorithme": type(est[-1] if hasattr(est, "steps") else est).__name__,
-                    "cv_spatial": float(cv_s), "cv_aleatoire": float(cv_a)}
-        print(f"   F1 macro test {m['f1_macro_test']:.3f} | CV spatiale {cv_s:.3f} | CV aléatoire {cv_a:.3f}")
+        print(f"[{nom}]", flush=True)
+        res[nom] = evaluer({"role": role, **entrainer(est, grille, variables, train)}, test)
+        r = res[nom]
+        print(f"   CV spatiale {r['cv_spatial']:.3f} | seuil {r['seuil']} : {r['cv_seuil']:.3f} | "
+              f"test {r['metriques']['f1_macro_test']:.3f}")
 
-    principaux = [n for n, r in res.items() if r["role"] == "principal"]
-    principal = max(principaux, key=lambda n: res[n]["cv_spatial"])   # choisi sur la CV, pas sur le test
-    est = res[principal]["estimateur"]
-    print(f"[principal : {principal}] importance par permutation, Moran")
-    pi = permutation_importance(est, test[FEATURES], test["hors_norme"], scoring="f1_macro",
+    # choix sur l'entraînement seul
+    principal = max((n for n, r in res.items() if r["role"] == "principal"), key=lambda n: res[n]["cv_seuil"])
+    r = res[principal]
+    print(f"[principal : {principal}] apport des variables de bâti")
+    _, est, grille, _ = modeles()[principal]
+    sans = evaluer(entrainer(est, grille, VARIABLES_BASE, train), test)["metriques"]
+    print("[stabilité]")
+    stab = stabilite(df, res)
+    print("[importance, Moran]")
+    pi = permutation_importance(r["estimateur"], test[FEATURES], test["hors_norme"], scoring="roc_auc",
                                 n_repeats=10, random_state=GRAINE, n_jobs=-1)
     importance = pd.DataFrame({"moyenne": pi.importances_mean, "ecart_type": pi.importances_std}, index=FEATURES)
-    residus = test["hors_norme"].to_numpy() - est.predict_proba(test[FEATURES])[:, 1]
+    residus = test["hors_norme"].to_numpy() - r["estimateur"].predict_proba(test[FEATURES])[:, 1]
     moran = moran_residus(test["h3_index"].tolist(), residus)
 
-    K.DONNEES.mkdir(exist_ok=True)
-    joblib.dump({"modele": est, "features": FEATURES, "seuil": SEUIL}, K.DONNEES / "modele_principal.joblib")
+    joblib.dump({"modele": r["estimateur"], "features": FEATURES, "seuil": r["seuil"]},
+                K.DONNEES / "modele_principal.joblib")
     version = version_git()
     cx = K.connexion()
     print("[import PostGIS]")
-    ids = importer(cx, df, train, test, res, principal, version)
+    ids = importer(cx, train, test, res, principal, version)
+    cx.close()
     print("[figures, rapport]")
     figures(res, test, principal, importance)
-    md = rapport(df, train, test, res, principal, importance, moran, ids, time.time() - t0, version)
+    md = rapport(df, train, test, res, principal, sans, stab, importance, moran, ids, time.time() - t0, version)
     (K.PREUVES / "rapport_modele.md").write_text(md, encoding="utf-8")
-    cx.close()
     print(md)
 
 
