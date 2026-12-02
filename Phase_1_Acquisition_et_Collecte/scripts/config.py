@@ -26,6 +26,14 @@ for _var, _sous in (("PROJ_DATA", ("Library", "share", "proj")),
     elif not str(Path(os.environ.get(_var, _prefixe))).lower().startswith(_prefixe.lower()):
         del os.environ[_var]
 
+# ── MKL : couche de threads compatible (avant tout import de numpy) ───────────
+# Même correctif que la Phase 2 : avec Intel MKL 2026.1, la couche de threads par défaut
+# (OpenMP) fait planter Python sans message (Windows 0xc06d007f) dans matplotlib,
+# rasterio, scikit-learn… La couche TBB fonctionne ; à défaut, séquentiel.
+if "MKL_THREADING_LAYER" not in os.environ:
+    _tbb = any(Path(_prefixe, *d, "tbb12.dll").exists() for d in (("Library", "bin"), ()))
+    os.environ["MKL_THREADING_LAYER"] = "TBB" if _tbb else "SEQUENTIAL"
+
 # ── Racine de la Phase 1 (dossier parent de scripts/) ────────────────────────
 RACINE = Path(__file__).resolve().parent.parent
 DONNEES_BRUTES = RACINE / "donnees_brutes"
