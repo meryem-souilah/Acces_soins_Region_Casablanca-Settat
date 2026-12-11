@@ -1,7 +1,5 @@
 # Synthèse qualité — Accès aux soins, Casablanca-Settat
 
-Générée le 2026-12-02 22:24 UTC. Détail : [`rapport_qualite.md`](rapport_qualite.md).
-
 ## Les 3 principales anomalies
 
 Classement : nombre d'habitants qui perdent la couverture calculée quand on retire les données douteuses (seuil de 30 min). C'est un test de sensibilité, pas la preuve que ces établissements sont faux.
