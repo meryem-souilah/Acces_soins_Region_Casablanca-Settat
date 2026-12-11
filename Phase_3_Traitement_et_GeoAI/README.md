@@ -1,6 +1,6 @@
 # Phase 3 — Traitement et Geo-AI
 
-Projet **Géodata appliquée** · Accès aux soins, région Casablanca-Settat · CRS unique **EPSG:26191**.
+Projet **Géodata appliquée** · 
 
 > **Question** : quelles zones de la région sont mal desservies en établissements de soins, compte tenu du
 > temps d'accès ?
@@ -100,7 +100,6 @@ Couches pour QGIS : `donnees/zones_mal_desservies.gpkg`.
 | --- | --- |
 | Unité de demande | hexagone H3 résolution 8, population WorldPop recalée sur le RGPH 2024 |
 | À pied | réseau complet (routes, pistes, chemins, sentiers, escaliers), sans autoroutes, double sens, 4,6 km/h |
-| En voiture | graphe routier de la Phase 2, sens uniques, vitesse du tronçon |
 | Raccordement | centre de l'hexagone et établissement au nœud le plus proche (4,6 km/h à pied, 20 km/h en voiture) |
 | Niveaux | voir ci-dessous |
 
@@ -487,7 +486,6 @@ d'accès : ce n'est pas un progrès.
 
 - Les listes des PDF viennent de Google Maps et d'OpenStreetMap (11/2026) : elles ne sont pas officielles ni
   exhaustives, et les conditions d'utilisation de Google Maps limitent la réutilisation de ses données.
-- 61 centres publics du PDF sont absents de la liste du Ministère : ajouts ou doublons à confirmer.
 - 79 centres du Ministère gardent une position approchée.
 - Vitesse à pied uniforme, sans relief ni transport collectif ; chemins OSM incomplets en zone rurale.
 - Casablanca est traitée comme une seule commune, sans détail par arrondissement.
