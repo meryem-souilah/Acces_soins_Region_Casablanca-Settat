@@ -1,8 +1,3 @@
--- Tests des contraintes du schéma « sante ». Chaque test est isolé dans BEGIN … ROLLBACK :
--- la base reste inchangée. Sauf mention « doit être ACCEPTÉ », l'écriture doit être REFUSÉE.
--- Les identifiants de test (P_TEST, C_TEST, nœuds -1 et -2) n'existent pas dans les données
--- réelles : les tests passent aussi sur la base remplie.
-
 -- Test 1 : une géométrie doit être en EPSG:26191 (SRID 4326 refusé)
 
 BEGIN;
