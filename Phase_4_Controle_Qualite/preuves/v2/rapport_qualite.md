@@ -145,4 +145,4 @@ Analyse réseau de la Phase 3 recalculée en mémoire. Contrôle de reproductibi
 - L'exactitude des positions n'est pas vérifiée sur le terrain.
 - Les règles sur les noms peuvent manquer des cas ou en signaler à tort.
 - Les variantes sont testées une à une ; leurs effets ne s'additionnent pas.
-- Le modèle Geo-AI n'est pas réentraîné sur les variantes.
+.
