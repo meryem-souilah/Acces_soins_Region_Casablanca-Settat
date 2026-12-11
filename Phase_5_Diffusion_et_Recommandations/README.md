@@ -35,8 +35,3 @@ cd ..\webmap
 
 Puis ouvrir **http://localhost:8080** (pas `127.0.0.1`). La barre d'outils propose la recherche d'une commune, la vue régionale, la fenêtre « Méthode et sources » et la bascule jour / nuit (le thème suit le système, ou `?theme=clair` / `?theme=sombre`). Si le service est arrêté, la webmap lit l'export
 statique `webmap/donnees/`.
-
-## Réserves
-
-Sources PDF non officielles (Google Maps / OpenStreetMap), positions approchées pour 79 centres, modèle Geo-AI qui
-ne remplace pas le calcul réseau : voir la note de recommandations et le README du pipeline.
