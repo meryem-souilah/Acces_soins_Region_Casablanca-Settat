@@ -1,6 +1,6 @@
 # Rapport qualité — Accès aux soins, Casablanca-Settat
 
-Généré le 2026-12-02 22:24 UTC par `scripts/03_rapport_qualite.py` (commit `1b5be9c`, base `acces_soins_avant` lue sans modification).
+
 
 ## Bilan
 
