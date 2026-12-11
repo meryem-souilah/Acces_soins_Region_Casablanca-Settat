@@ -133,24 +133,4 @@ La liste des couches est lue au démarrage du service : après toute relance des
 - Les tuiles du fond de carte (Esri) et les polices (Google Fonts) exigent une connexion internet.
 - Testé sous Windows 11 uniquement.
 
-## 9. Dernier rejeu (2 décembre 2026)
 
-Rejeu complet sur deux bases vides, `acces_soins_rejeu` et `acces_soins_rejeu_avant`, sans toucher à la base de
-travail `acces_soins`. Bilan complet : [`preuves/rejeu/20261202_224027/bilan.md`](../preuves/rejeu/20261202_224027/bilan.md).
-
-| Phase | Durée | Étape la plus longue |
-| --- | --- | --- |
-| 1 contrôle | 1,6 min | contrôle et carte (matplotlib) |
-| 2 pré-traitement | 14,1 min | import PostGIS de la v1 : 10,6 min |
-| 3 traitement et Geo-AI (v1 puis v2) | 26 min | modèles de la v2 : 10 min |
-| 4 qualité | 0,7 min | |
-| 5 diffusion | 0,2 min | |
-| **Total** | **42,6 min** | 23 étapes, toutes avec le code de sortie 0 |
-
-- **Aucune intervention manuelle** entre le lancement et le bilan.
-- **Service** : 8 couches publiées et 153 communes servies (port 9001), contrôlés par le pipeline.
-- **Chiffres clés** : tous identiques à la référence (2 443 230 habitants mal desservis, 31,8 %, mêmes parts par
-  province, mêmes recommandations, même comparaison v1 / v2 de la Phase 4 : 224 puis 190 infractions), **modèle
-  retenu compris** (forêt aléatoire, F1 macro 0,736).
-- **Version du dépôt** : le rejeu a été lancé avec des fichiers non commités (voir le bilan) ; il prouve le
-  fonctionnement du code tel qu'il est dans le dossier de travail.
