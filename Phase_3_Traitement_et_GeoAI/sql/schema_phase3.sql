@@ -1,10 +1,5 @@
--- Phase 3 — tables dérivées du schéma « sante » (EPSG:26191).
--- Recréées par scripts/01_accessibilite.py ; les tables de la Phase 2 ne sont pas
--- modifiées, sauf les paramètres de niveau_soin renseignés depuis le référentiel.
---
--- Source des règles métier : « Référentiel de programmation des équipements publics et
--- privés d'intérêt général » (2016), chapitre 2 « Les équipements de santé », p. 39-41
--- et récapitulatif p. 79 (references/referentiel_EPPIG_2016_sante_uniquement.pdf).
+-- Source des règles métier : « Référentiel de programmation des équipements publics et de santé »
+
 SET search_path = sante, public;
 
 DROP VIEW  IF EXISTS v_capacite_province, v_capacite_commune, v_couverture_h3, v_maille_pop CASCADE;
