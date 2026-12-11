@@ -1,7 +1,5 @@
 # Contrôle qualité — comparaison v1 / v2
 
-Générée le 2026-12-02 22:25 UTC par `scripts/05_comparaison.py`.
-
 - **v1** (`acces_soins_avant`) : liste du Ministère et OpenStreetMap.
 - **v2** (`acces_soins`) : liste du Ministère et les deux PDF géolocalisés.
 
