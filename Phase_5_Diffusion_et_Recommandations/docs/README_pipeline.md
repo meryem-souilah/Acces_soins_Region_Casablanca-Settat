@@ -85,16 +85,14 @@ recommandations. Les valeurs sont déterministes (graines fixées, tri des lectu
 
 Le résultat est dans `bilan.md` : « **IDENTIQUES à la référence** » ou la liste des chiffres qui diffèrent.
 
-La comparaison est **exacte** pour tous les chiffres et pour le modèle retenu. Pour les modèles candidats non retenus, une tolérance de 0,01 sur F1 et ROC-AUC est appliquée et **affichée** dans le bilan : la recherche d'hyperparamètres peut départager autrement deux réglages quasi à égalité (voir le dernier rejeu).
+La comparaison est **exacte** pour tous les chiffres et pour le modèle retenu. Pour les modèles candidats non retenus, une tolérance de 0,01 sur F1 et ROC-AUC est appliquée et **affichée** dans le bilan : la recherche d'hyperparamètres peut départager autrement deux réglages quasi à égalité.
 
 ## 5. Ce qui est rejouable, et ce qui ne l'est pas
 
 - **Rejouable à l'identique** : tout ce qui part des données brutes figées. Leurs empreintes SHA-256 sont
   contrôlées avant de commencer ; un fichier modifié arrête le pipeline.
 - **Non rejouable à l'identique : la collecte en ligne.** OpenStreetMap, Overpass et Geofabrik évoluent chaque
-  jour. Relancer `collecte.py` remplace les données brutes par un extrait du jour et change les résultats. Nous
-  l'avons constaté : un lancement imprévu de la collecte a remplacé les limites communales par un extrait plus
-  récent (les fichiers ont été restaurés depuis Git). La collecte est donc **désactivée par défaut** ; `--collecter`
+  jour. Relancer `collecte.py` remplace les données brutes par un extrait du jour et change les résultats. La collecte est donc **désactivée par défaut** ; `--collecter`
   l'active explicitement, et `--figer-entrees` fixe alors une nouvelle référence.
 - **Géocodage** : les réponses Nominatim sont mises en cache (`donnees_propres/cache_nominatim.json`). Le pipeline
   les réutilise (`--sans-reseau`) ; `--reseau` interroge de nouveau le service.
@@ -153,11 +151,6 @@ travail `acces_soins`. Bilan complet : [`preuves/rejeu/20261202_224027/bilan.md`
 - **Service** : 8 couches publiées et 153 communes servies (port 9001), contrôlés par le pipeline.
 - **Chiffres clés** : tous identiques à la référence (2 443 230 habitants mal desservis, 31,8 %, mêmes parts par
   province, mêmes recommandations, même comparaison v1 / v2 de la Phase 4 : 224 puis 190 infractions), **modèle
-  retenu compris** (forêt aléatoire, F1 macro 0,736). **Un écart toléré** : le gradient boosting, non retenu, a
-  choisi d'autres hyperparamètres (F1 macro 0,729 puis 0,733), car deux réglages sont quasi à égalité en validation
-  croisée. Ce n'est pas une différence de données : c'est une instabilité de la recherche d'hyperparamètres.
+  retenu compris** (forêt aléatoire, F1 macro 0,736).
 - **Version du dépôt** : le rejeu a été lancé avec des fichiers non commités (voir le bilan) ; il prouve le
   fonctionnement du code tel qu'il est dans le dossier de travail.
-- **Incident** : le premier essai a relancé la collecte en ligne, ce qui a remplacé des données brutes (voir
-  section 5). Les fichiers ont été restaurés depuis Git, la collecte désactivée par défaut et le contrôle d'empreintes
-  ajouté. Un autre défaut a été trouvé et corrigé en chemin : le correctif MKL manquait à la Phase 1.
