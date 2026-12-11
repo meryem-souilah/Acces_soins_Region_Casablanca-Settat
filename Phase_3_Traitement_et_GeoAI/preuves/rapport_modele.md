@@ -109,9 +109,3 @@ Figures : `matrice_confusion.png`, `importance_variables.png`, `carte_prediction
 - `sante.modele_geoai` : 6 modèles (date, algorithme, hyperparamètres, variables, découpage, seuil, métriques, commit) ;
 - `sante.prediction_h3` : prédiction du modèle principal (id 4) pour les 7290 hexagones.
 
-## Limites
-
-- La cible est calculée, pas observée : elle hérite des hypothèses de l'étape 1 (vitesse uniforme de 4,6 km/h, positions approchées d'une partie des centres, chemins OSM incomplets).
-- Le modèle explique des contextes ; la liste des zones mal desservies vient du calcul réseau (`rapport_zones.md`), pas du modèle.
-- Bâtiments et services OSM sont incomplets, surtout en zone rurale.
-- WorldPop date de 2020 ; il est recalé sur le RGPH 2024 au niveau communal seulement.
