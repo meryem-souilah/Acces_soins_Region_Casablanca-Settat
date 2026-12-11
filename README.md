@@ -132,13 +132,4 @@ Chaque phase a son dossier, avec sa documentation, ses scripts, son SQL, ses don
 
 Inventaire complet, licences et URL : [`SOURCES.md`](Phase_1_Acquisition_et_Collecte/SOURCES.md).
 
----
 
-## Limites
-
-- Les listes PDF ne sont **pas officielles** ni exhaustives ; 79 centres sont en position approchée (centre de population de leur commune).
-- Le modèle Geo-AI **ne remplace pas** le calcul réseau : il sert à comprendre les facteurs associés au déficit.
-- La collecte en ligne n'est pas rejouable à l'identique (OSM évolue) ; le pipeline travaille donc sur des données brutes figées et contrôlées par empreinte.
-- Testé uniquement sous Windows 11.
-
-Détails : section « Limites » de chaque README de phase.
