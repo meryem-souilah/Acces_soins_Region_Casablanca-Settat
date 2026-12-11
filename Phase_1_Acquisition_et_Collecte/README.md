@@ -178,10 +178,6 @@ python scripts\00_test_acces.py --sources limites --limites-zip donnees_brutes\l
 python scripts\00_test_acces.py --sources hcp --hcp-pdf donnees_brutes\hcp\population_legale_rgph2024.pdf
 ```
 
-Clés acceptées par `--sources` : `osm routes worldpop limites hcp` (attention : ici
-c'est `osm`, pas `sante`). La carte de démo se produit ensuite avec
-`python scripts\01_demo_carte.py` → `preuves\carte_demo.png`.
-
 ---
 
 ## 7. Détail de chaque étape
@@ -264,12 +260,6 @@ Puis relancer l'étape concernée, par exemple `python scripts\collecte.py --eta
 | `SOURCES.md` | tableau d'inventaire des sources |
 | `preuves\controle_collecte.md` | pour chaque couche : CRS, nombre d'entités, géométries invalides, entités hors région, verdict ; « CRS uniforme : oui/non » |
 | `preuves\carte_controle.png` | toutes les couches superposées en EPSG:26191 |
-
-Points à vérifier dans le contrôle :
-- **CRS uniforme : oui** ;
-- 0 entité hors région ;
-- les géométries invalides sont seulement comptées ici : leur correction tracée
-  (`ST_MakeValid`, rapport avant/après) relève du pré-traitement.
 
 ---
 
